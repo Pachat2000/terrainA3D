@@ -1,5 +1,6 @@
 #version 100
 precision mediump float;
+const float PI = 3.14159265359;
 
 // Matrices
 uniform mat4 uMVMatrix;
@@ -22,7 +23,7 @@ varying vec3 vViewVec;
 varying vec3 vLightVec;
 
 uniform int uLambda;
-uniform vec2 uOrientation;
+uniform float uOrientation;
 uniform float uDeltaProfil;
 uniform float uFreqency;
 uniform float uVelocity;
@@ -46,6 +47,38 @@ void main(void) {
 	//gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition, 1.0);
 }
 
-vec2 getT(vec2 u){
-    //TODO
+mat3 getT(vec2 u){
+    mat3 TFrequency = mat3(
+        vec3(uFreqency, 0, 0),
+        vec3(0, uFreqency , 0),
+        vec3(0, 0, 1)
+    )
+
+    mat3 TOrientation = mat3(
+        vec3(cos(uOrientation), sin(uOrientation), 0),
+        vec3(-sin(uOrientation), cos(uOrientation) , 0),
+        vec3(0, 0, 1)
+    )
+
+    mat3 TVelocity = mat3(
+        vec3(1, 0, 2*PI*uVelocity),
+        vec3(0, 1, 0),
+        vec3(0, 0, 1)
+    )
+
+    mat3 T = TFrequency*TOrientation*TVelocity;
+
+    return T;
+}
+
+vec2 getG(vec2 u){
+    float c = cos(uOrientation);
+    float s = sin(uOrientation);
+
+    mat3 T = getT(u);
+
+
+    vec2 uv = T*aTexCoords;
+
+    return texture2D(uExemplar, uv).rg * 2.0 - 1.0;
 }
