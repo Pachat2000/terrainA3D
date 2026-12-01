@@ -37,8 +37,10 @@ uniform sampler2D uExemplar;
 void main(void) {
     vec4 pos=uMVMatrix*vec4(aVertexPosition, 1.0);
     //vec3 normal = uNormalMatrix * aNormals;
+    vec2 utmp = (0,0);
 
     vPosition = aVertexPosition;
+    vPosition.z +=getO(utmp,uT);
     //normals = normal;
     texCoords = aTexCoords;
 
@@ -51,21 +53,21 @@ void main(void) {
 
 mat3 getT(vec2 u){
     mat3 TFrequency = mat3(
-        vec3(uFreqency, 0, 0),
-        vec3(0, uFreqency , 0),
-        vec3(0, 0, 1)
+        vec3(uFreqency, 0.0, 0.0),
+        vec3(0.0, uFreqency , 0.0),
+        vec3(0.0, 0.0, 1.0)
     );
 
     mat3 TOrientation = mat3(
-        vec3(cos(uOrientation), sin(uOrientation), 0),
-        vec3(-sin(uOrientation), cos(uOrientation) , 0),
-        vec3(0, 0, 1)
+        vec3(cos(uOrientation), sin(uOrientation), 0.0),
+        vec3(-sin(uOrientation), cos(uOrientation) , 0.0),
+        vec3(0.0, 0.0, 1.0)
     );
 
     mat3 TVelocity = mat3(
-        vec3(1, 0, 2*PI*uVelocity*uT),
-        vec3(0, 1, 0),
-        vec3(0, 0, 1)
+        vec3(1.0, 0.0, 2*PI*uVelocity*uT),
+        vec3(0.0, 1.0, 0.0),
+        vec3(0.0, 0.0, 1.0)
     );
 
     mat3 T = TFrequency*TOrientation*TVelocity;
@@ -106,5 +108,5 @@ float getPhi(vec2 G){
 float getO(vec2 u, float t){
     vec2 G = getG(u);
     float H = getHeight(getH(getPhi(G), getDelta(G)));
-    return H
+    return H;
 }

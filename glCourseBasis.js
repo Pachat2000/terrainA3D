@@ -1,4 +1,4 @@
-const { Vector } = require("sat");
+//const { Vector } = require("sat");
 
 // =====================================================
 var gl;
@@ -24,6 +24,7 @@ var isLandDisplay = false;
 var isObjDisplay = false;
 var selectedObj = null;
 var isWaterDisplay = false;
+var WAVE = null;
 
 // =====================================================
 // OBJET 3D, lecture fichier obj
@@ -540,6 +541,7 @@ class wave {
 		this.weight = 1/this.ntiles;
 		this.start_time = performance.now();
 		this.time = 0.0;
+		this.initAll();
 	}
 
 	loadTexture(src)
@@ -835,6 +837,7 @@ function webGLStart() {
 
 	OBJ1 = new objmesh('obj/bunny.obj');
 	//OBJ2 = new objmesh('porsche.obj');
+	WAVE = new wave();
 	
 	tick();
 }
@@ -847,6 +850,7 @@ function drawScene() {
 	if(isLandDisplay) LAND.draw();
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
+	WAVE.draw();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
