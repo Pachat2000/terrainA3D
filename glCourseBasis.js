@@ -531,13 +531,15 @@ class river {
 class wave {
 	constructor(){
 		this.lambda = 50;
-		this.orientation = Vector(1.3, 1.2); // vecteur 2D
+		this.orientation = Math.atan2(1.2, 1.3);
 		this.delta_profil = 0.8;
 		this.freqency = 1/this.lambda;
 		this.velocity = Math.sqrt((this.lambda*9.81)/(2*Math.PI));
 		this.delta_deep = 8.0;
 		this.ntiles = 1;
 		this.weight = 1/this.ntiles;
+		this.start_time = performance.now();
+		this.time = 0.0;
 	}
 
 	loadTexture(src)
@@ -550,7 +552,9 @@ class wave {
 			gl.bindTexture(gl.TEXTURE_2D, texture);
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texImage);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
 			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, null);
 		};
@@ -559,7 +563,7 @@ class wave {
 	}
 
 	initTexture(){
-		this.texture = this.loadTexture("texture/exemplar.png");
+		this.texture = this.loadTexture("texture/exemplar.png"); //l'image gaussienne 
 		//this.bumpmap = this.loadTexture("bumpmap/river_normal.jpg")
 	}
 
@@ -637,6 +641,7 @@ class wave {
 		this.shader.uDeltaDeep = gl.getUniformLocation(this.shader, "uDeltaDeep");
 		this.shader.uNtiles = gl.getUniformLocation(this.shader, "uNtiles");
 		this.shader.uWeight = gl.getUniformLocation(this.shader, "uWeight");
+		this.shader.uT = gl.getUniformLocation(this.shader, "uT");
 
 		gl.uniform1f(this.shader.uLambda, this.lambda);
 		gl.uniform1f(this.shader.uOrientation, this.orientation);
@@ -647,6 +652,8 @@ class wave {
 		gl.uniform1f(this.shader.uNtiles, this.ntiles);
 		gl.uniform1f(this.shader.uWeight, this.weight);
 
+		this.time = (performance.now() - this.time) / 1000.0;
+		gl.uniform1f(this.shader.uT, this.time);
 
 		mat4.identity(mvMatrix);
 		mat4.translate(mvMatrix, distCENTER);

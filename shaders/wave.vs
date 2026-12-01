@@ -21,6 +21,16 @@ varying vec3 vPosition;
 varying vec3 vViewVec;  
 varying vec3 vLightVec;
 
+uniform int uLambda;
+uniform vec2 uOrientation;
+uniform float uDeltaProfil;
+uniform float uFreqency;
+uniform float uVelocity;
+uniform float uDeltaDeep;
+uniform int uNtiles;
+uniform float uWeight;
+uniform float uT;
+
 void main(void) {
     vec4 pos=uMVMatrix*vec4(aVertexPosition, 1.0);
     //vec3 normal = uNormalMatrix * aNormals;
@@ -34,4 +44,8 @@ void main(void) {
 
     gl_Position= uPMatrix*pos;
 	//gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition, 1.0);
+}
+
+vec2 getT(vec2 u){
+    //TODO
 }
