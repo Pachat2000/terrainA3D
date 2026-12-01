@@ -32,6 +32,8 @@ uniform int uNtiles;
 uniform float uWeight;
 uniform float uT;
 
+uniform sampler2D uExemplar;
+
 void main(void) {
     vec4 pos=uMVMatrix*vec4(aVertexPosition, 1.0);
     //vec3 normal = uNormalMatrix * aNormals;
@@ -52,19 +54,19 @@ mat3 getT(vec2 u){
         vec3(uFreqency, 0, 0),
         vec3(0, uFreqency , 0),
         vec3(0, 0, 1)
-    )
+    );
 
     mat3 TOrientation = mat3(
         vec3(cos(uOrientation), sin(uOrientation), 0),
         vec3(-sin(uOrientation), cos(uOrientation) , 0),
         vec3(0, 0, 1)
-    )
+    );
 
     mat3 TVelocity = mat3(
-        vec3(1, 0, 2*PI*uVelocity),
+        vec3(1, 0, 2*PI*uVelocity*uT),
         vec3(0, 1, 0),
         vec3(0, 0, 1)
-    )
+    );
 
     mat3 T = TFrequency*TOrientation*TVelocity;
 
@@ -78,9 +80,9 @@ vec2 getG(vec2 u){
     mat3 T = getT(u);
 
 
-    vec2 uv = T*aTexCoords;
+    vec2 uv = (T * vec3(u, 1.0)).xy;;
 
-    return texture2D(uExemplar, uv).rg * 2.0 - 1.0;
+    return uDeltaProfil* (texture2D(uExemplar, uv).rg * 2.0 - 1.0);
 }
 
 float getH(float phi, float delta){ 
@@ -88,13 +90,21 @@ float getH(float phi, float delta){
 }
 
 float getHeight(float H){
-    return H / (2.0 * PI * uFrequency);
+    return H / (2.0 * PI * uFreqency);
 }
 
 float getDelta(vec2 G){
-    return tanh(length(G));
+    float x = length(G);
+    float e2x = exp(2.0 * x);
+    return (e2x - 1.0) / (e2x + 1.0);
 }
 
 float getPhi(vec2 G){
     return atan(G.y, G.x);
+}
+
+float getO(vec2 u, float t){
+    vec2 G = getG(u);
+    float H = getHeight(getH(getPhi(G), getDelta(G)));
+    return H
 }
