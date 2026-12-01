@@ -82,3 +82,19 @@ vec2 getG(vec2 u){
 
     return texture2D(uExemplar, uv).rg * 2.0 - 1.0;
 }
+
+float getH(float phi, float delta){ 
+    return cos(phi + delta * sin(phi));
+}
+
+float getHeight(float H){
+    return H / (2.0 * PI * uFrequency);
+}
+
+float getDelta(vec2 G){
+    return tanh(length(G));
+}
+
+float getPhi(vec2 G){
+    return atan(G.y, G.x);
+}
