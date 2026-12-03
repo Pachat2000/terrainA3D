@@ -22,13 +22,13 @@ varying vec3 vPosition;
 varying vec3 vViewVec;  
 varying vec3 vLightVec;
 
-//uniform int uLambda;
+uniform float uLambda;
 uniform float uOrientation;
 uniform float uDeltaProfil;
 uniform float uFreqency;
 uniform float uVelocity;
 uniform float uDeltaDeep;
-//uniform int uNtiles;
+uniform float uNtiles;
 uniform float uWeight;
 uniform float uT;
 
@@ -44,8 +44,8 @@ mat3 getT(vec2 u){
     );
 
     mat3 TOrientation = mat3(
-        vec3(cos(uOrientation), sin(uOrientation), 0.0),
-        vec3(-sin(uOrientation), cos(uOrientation) , 0.0),
+        vec3(cos(uOrientation), -sin(uOrientation), 0.0),
+        vec3(sin(uOrientation), cos(uOrientation) , 0.0),
         vec3(0.0, 0.0, 1.0)
     );
 
@@ -60,6 +60,74 @@ mat3 getT(vec2 u){
     return T;
 }
 
+// integration de la gestion des tiles //
+
+vec2 hash22(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+void hexGrid(vec2 uv, out vec2 u1, out vec2 u2, out vec2 u3, out vec3 weights) {
+    mat2 gridToSkewed = mat2(1.0, -0.57735027, 0.0, 1.15470054);
+    vec2 skewed = gridToSkewed * uv;
+
+    vec2 baseId = floor(skewed);
+    vec3 temp = vec3(fract(skewed), 0.0);
+    temp.z = 1.0 - temp.x - temp.y;
+
+    vec2 v1, v2, v3;
+    if (temp.z > 0.0) {
+        weights = vec3(temp.z, temp.y, temp.x);
+        v1 = baseId;
+        v2 = baseId + vec2(0.0, 1.0);
+        v3 = baseId + vec2(1.0, 0.0);
+    } else {
+        weights = vec3(-temp.z, 1.0 - temp.y, 1.0 - temp.x);
+        v1 = baseId + vec2(1.0, 1.0);
+        v2 = baseId + vec2(1.0, 0.0);
+        v3 = baseId + vec2(0.0, 1.0);
+    }
+
+    mat2 skewedToGrid = mat2(1.0, 0.5, 0.0, 0.8660254);
+    u1 = skewedToGrid * v1;
+    u2 = skewedToGrid * v2;
+    u3 = skewedToGrid * v3;
+}
+
+vec2 getG(vec2 u){
+    float tileScale = 1.0 / uNtiles;
+    vec2 uGrid = u * uNtiles;
+
+    vec2 u1, u2, u3;
+    vec3 w;
+    hexGrid(uGrid, u1, u2, u3, w);
+
+    vec2 centres[3];
+    centres[0] = u1 * tileScale;
+    centres[1] = u2 * tileScale;
+    centres[2] = u3 * tileScale;
+
+    vec2 G = vec2(0.0);
+
+    for (int i = 0; i < 3; i++) {
+        vec2 ui = centres[i];
+        float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
+
+        vec2 hi = hash22(ui);
+        mat3 T = getT(ui);
+        vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
+
+        vec2 sampleE = texture2D(uExemplar, uv).rg * 2.0 - 1.0;
+        G += wi * sampleE;
+    }
+
+    G /= sqrt(dot(w, w));
+    return uDeltaProfil * G;
+}
+
+/* old getG()
+
 vec2 getG(vec2 u){
     float c = cos(uOrientation);
     float s = sin(uOrientation);
@@ -71,6 +139,7 @@ vec2 getG(vec2 u){
 
     return uDeltaProfil* (texture2D(uExemplar, uv).rg * 2.0 - 1.0);
 }
+*/
 
 float getH(float phi, float delta){ 
     return cos(phi + delta * sin(phi));

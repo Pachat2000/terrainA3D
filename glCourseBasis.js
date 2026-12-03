@@ -537,13 +537,13 @@ class wave {
 		this.orientation = Math.atan2(1.2, 1.3);
 		this.delta_profil = 1;
 		this.freqency = 1/this.lambda;
-		this.velocity =0.2 * Math.sqrt((this.lambda*9.81)/(2*Math.PI));
+		this.velocity =0.05 * Math.sqrt((this.lambda*9.81)/(2*Math.PI));
 		this.delta_deep = 8.0;
 		this.ntiles = 1;
 		this.weight = 1/this.ntiles;
 		this.start_time = performance.now();
 		this.time = 0.0;
-		this.debug = true;
+		this.debug = false;
 		this.initAll();
 	}
 
