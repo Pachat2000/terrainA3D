@@ -543,6 +543,7 @@ class wave {
 		this.weight = 1/this.ntiles;
 		this.start_time = performance.now();
 		this.time = 0.0;
+		this.debug = true;
 		this.initAll();
 	}
 
@@ -721,6 +722,9 @@ class wave {
 		gl.uniform1i(this.shader.uExemplar, 0);
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, this.texture);
+
+		this.shader.uDebug = gl.getUniformLocation(this.shader, "DEBUG");
+		gl.uniform1i(this.shader.uDebug, this.debug);
 	}
 
 	draw() {

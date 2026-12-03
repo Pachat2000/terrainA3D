@@ -26,13 +26,18 @@ varying vec2 texCoords;
 varying vec3 vViewVec;  
 varying vec3 vLightVec;
 
-
+uniform bool DEBUG;
+varying vec4 vDebugColor;
 
 
 void main(void)
 {
     //vec4 color = uMaterialColor;
 	vec4 color = vec4(0.0,0.0,1.0,0.0);
+	if(DEBUG){
+		gl_FragColor = vDebugColor;
+		return;
+	}
 	if(uTexturing) color = texture2D(uTextureUnit,texCoords) * uMaterialColor;
 	
 	if (uLighting)

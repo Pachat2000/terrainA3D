@@ -32,6 +32,9 @@ uniform float uDeltaDeep;
 uniform float uWeight;
 uniform float uT;
 
+uniform bool DEBUG;
+varying vec4 vDebugColor;
+
 uniform sampler2D uExemplar;
 mat3 getT(vec2 u){
     mat3 TFrequency = mat3(
@@ -96,7 +99,15 @@ float getO(vec2 u, float t){
 void main(void) {
     //vec3 normal = uNormalMatrix * aNormals;
     vec3 tmp = aVertexPosition;
-    tmp.z += getO(aTexCoords,uT);
+    
+    if(DEBUG){
+        float h = getO(aTexCoords, uT);
+        float normH = clamp(h * 5.0 + 0.5, 0.0, 1.0);
+        vDebugColor = vec4(normH, 1.0 - abs(normH - 0.5) * 2.0, 1.0 - normH, 1.0);
+    }
+    else{
+        tmp.z += getO(aTexCoords,uT);
+    }
     vPosition = tmp;
     vec4 pos=uMVMatrix*vec4(tmp, 1.0);
     //normals = normal;
@@ -104,7 +115,6 @@ void main(void) {
 
     vViewVec = -pos.xyz;
     vLightVec = uLightPos - pos.xyz;
-
     gl_Position= uPMatrix*pos;
 	//gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition, 1.0);
 }
