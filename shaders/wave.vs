@@ -22,35 +22,17 @@ varying vec3 vPosition;
 varying vec3 vViewVec;  
 varying vec3 vLightVec;
 
-uniform int uLambda;
+//uniform int uLambda;
 uniform float uOrientation;
 uniform float uDeltaProfil;
 uniform float uFreqency;
 uniform float uVelocity;
 uniform float uDeltaDeep;
-uniform int uNtiles;
+//uniform int uNtiles;
 uniform float uWeight;
 uniform float uT;
 
 uniform sampler2D uExemplar;
-
-void main(void) {
-    vec4 pos=uMVMatrix*vec4(aVertexPosition, 1.0);
-    //vec3 normal = uNormalMatrix * aNormals;
-    vec2 utmp = (0,0);
-
-    vPosition = aVertexPosition;
-    vPosition.z +=getO(utmp,uT);
-    //normals = normal;
-    texCoords = aTexCoords;
-
-    vViewVec = -pos.xyz;
-    vLightVec = uLightPos - pos.xyz;
-
-    gl_Position= uPMatrix*pos;
-	//gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition, 1.0);
-}
-
 mat3 getT(vec2 u){
     mat3 TFrequency = mat3(
         vec3(uFreqency, 0.0, 0.0),
@@ -65,9 +47,9 @@ mat3 getT(vec2 u){
     );
 
     mat3 TVelocity = mat3(
-        vec3(1.0, 0.0, 2*PI*uVelocity*uT),
+        vec3(1.0, 0.0, 0.0),
         vec3(0.0, 1.0, 0.0),
-        vec3(0.0, 0.0, 1.0)
+        vec3(2.0 * PI * uVelocity * uT, 0.0, 1.0)
     );
 
     mat3 T = TFrequency*TOrientation*TVelocity;
@@ -109,4 +91,20 @@ float getO(vec2 u, float t){
     vec2 G = getG(u);
     float H = getHeight(getH(getPhi(G), getDelta(G)));
     return H;
+}
+
+void main(void) {
+    //vec3 normal = uNormalMatrix * aNormals;
+    vec3 tmp = aVertexPosition;
+    tmp.z += getO(aTexCoords,uT);
+    vPosition = tmp;
+    vec4 pos=uMVMatrix*vec4(tmp, 1.0);
+    //normals = normal;
+    texCoords = aTexCoords;
+
+    vViewVec = -pos.xyz;
+    vLightVec = uLightPos - pos.xyz;
+
+    gl_Position= uPMatrix*pos;
+	//gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition, 1.0);
 }

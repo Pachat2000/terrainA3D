@@ -26,19 +26,13 @@ varying vec2 texCoords;
 varying vec3 vViewVec;  
 varying vec3 vLightVec;
 
-uniform int uLambda;
-uniform vec2 uOrientation;
-uniform float uDeltaProfil;
-uniform float uFreqency;
-uniform float uVelocity;
-uniform float uDeltaDeep;
-uniform int uNtiles;
-uniform float uWeight;
-uniform float uT;
+
+
 
 void main(void)
 {
-    vec4 color = uMaterialColor;
+    //vec4 color = uMaterialColor;
+	vec4 color = vec4(0.0,0.0,1.0,0.0);
 	if(uTexturing) color = texture2D(uTextureUnit,texCoords) * uMaterialColor;
 	
 	if (uLighting)
@@ -62,9 +56,9 @@ void main(void)
 			float specWeight = pow(nDotH, uMaterialShininess); // (n.h)^b 
 			specular = uLightSpecular * specWeight * uMaterialSpecular;
 		}
-	  	gl_FragColor = diffuse + specular;
+	  	gl_FragColor =  vec4(0.0,0.0,1.0,0.0);
     }
-	else gl_FragColor = color;
+	else gl_FragColor =  vec4(0.0,0.0,1.0,0.0);
 	
 
 	// LAMBERT

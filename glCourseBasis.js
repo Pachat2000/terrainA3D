@@ -531,11 +531,13 @@ class river {
 
 class wave {
 	constructor(){
-		this.lambda = 50;
+		this.shaderName='wave';
+		this.loaded=-1;
+		this.lambda = 1;
 		this.orientation = Math.atan2(1.2, 1.3);
-		this.delta_profil = 0.8;
+		this.delta_profil = 1;
 		this.freqency = 1/this.lambda;
-		this.velocity = Math.sqrt((this.lambda*9.81)/(2*Math.PI));
+		this.velocity =0.2 * Math.sqrt((this.lambda*9.81)/(2*Math.PI));
 		this.delta_deep = 8.0;
 		this.ntiles = 1;
 		this.weight = 1/this.ntiles;
@@ -570,36 +572,59 @@ class wave {
 	}
 
 	initAll() {
-		var size=1.0;
-		var vertices = [
-			-size, -size, 0.1,
-			 size, -size, 0.1,
-			 size, size, 0.1,
-			-size, size, 0.1
-		];
+		var size = 2.0; 
+		var res = 128;  
+		var vertices = [];
+		var texcoords = [];
+		var indices = [];
 
-		var texcoords = [
-			0.0,0.0,
-			0.0,1.0,
-			1.0,1.0,
-			1.0,0.0
-		];
+		for (var y = 0; y < res; y++) {
+			for (var x = 0; x < res; x++) {
+				var u = x / (res - 1);
+				var v = y / (res - 1);
 
+				var xPos = (u - 0.5) * size;
+				var yPos = (v - 0.5) * size;
 
+				vertices.push(xPos, yPos, 0.1);
+				texcoords.push(u, v);
+			}
+		}
+
+		for (var y = 0; y < res - 1; y++) {
+			for (var x = 0; x < res - 1; x++) {
+				var topLeft = y * res + x;
+				var topRight = topLeft + 1;
+				var bottomLeft = (y + 1) * res + x;
+				var bottomRight = bottomLeft + 1;
+
+				indices.push(topLeft, topRight, bottomRight);
+				indices.push(topLeft, bottomRight, bottomLeft);
+			}
+		}
+
+		// Buffer des positions
 		this.vBuffer = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
 		this.vBuffer.itemSize = 3;
-		this.vBuffer.numItems = 4;
+		this.vBuffer.numItems = vertices.length / 3;
 
+		// Buffer des coordonnées de texture 
 		this.tBuffer = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.tBuffer);
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(texcoords), gl.STATIC_DRAW);
 		this.tBuffer.itemSize = 2;
-		this.tBuffer.numItems = 4;
+		this.tBuffer.numItems = texcoords.length / 2;
+
+		// Buffer des indices des triangles
+		this.iBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW);
+		this.iBuffer.numItems = indices.length;
 
 		loadShaders(this);
-		this.initTexture()
+		this.initTexture();
 	}
 
 	setShadersParams() {
@@ -654,7 +679,7 @@ class wave {
 		gl.uniform1f(this.shader.uNtiles, this.ntiles);
 		gl.uniform1f(this.shader.uWeight, this.weight);
 
-		this.time = (performance.now() - this.time) / 1000.0;
+		this.time = (performance.now() - this.start_time) / 1000.0;
 		gl.uniform1f(this.shader.uT, this.time);
 
 		mat4.identity(mvMatrix);
@@ -670,7 +695,7 @@ class wave {
         gl.uniformMatrix3fv(this.shader.uNormalMatrix, false, normalMatrix);
 
 		gl.uniform1i(this.shader.uNormalizing, 1);
-		gl.uniform1i(this.shader.uTexturing, 1); // texture activation
+		gl.uniform1i(this.shader.uTexturing, 0); // texture activation
 		gl.uniform4fv(this.shader.uMaterialColor, [0.5, 0.5, 0.5, 1.0]);
 
 		gl.uniform3fv(this.shader.uLightPos, lightPos);
@@ -688,17 +713,26 @@ class wave {
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, this.texture);
 
-		gl.uniform1i(this.shader.uSampler, 1);
-		gl.activeTexture(gl.TEXTURE1);
-		gl.bindTexture(gl.TEXTURE_2D, this.bumpmap);
+		// gl.uniform1i(this.shader.uSampler, 1);
+		// gl.activeTexture(gl.TEXTURE1);
+		// gl.bindTexture(gl.TEXTURE_2D, this.bumpmap);
+
+		this.shader.uExemplar = gl.getUniformLocation(this.shader, "uExemplar");
+		gl.uniform1i(this.shader.uExemplar, 0);
+		gl.activeTexture(gl.TEXTURE0);
+		gl.bindTexture(gl.TEXTURE_2D, this.texture);
 	}
 
 	draw() {
-		if(this.shader && this.loaded==4) {		
+		if (this.shader && this.loaded == 4 && this.iBuffer) {
 			this.setShadersParams();
-			
-			gl.drawArrays(gl.TRIANGLE_FAN, 0, this.vBuffer.numItems);
-			gl.drawArrays(gl.LINE_LOOP, 0, this.vBuffer.numItems);
+
+			gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+			if (isWireframe) {
+				gl.drawElements(gl.LINE_STRIP, this.iBuffer.numItems, gl.UNSIGNED_INT, 0);
+			} else {
+				gl.drawElements(gl.TRIANGLES, this.iBuffer.numItems, gl.UNSIGNED_INT, 0);
+			}
 		}
 	}
 }
