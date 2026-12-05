@@ -1,4 +1,4 @@
-#version 100
+#version 300 es
 precision mediump float;
 const float PI = 3.14159265359;
 
@@ -12,15 +12,15 @@ uniform vec4 uMaterialColor;
 uniform vec3 uLightPos;
 
 // vertex attributes
-attribute vec3 aVertexPosition;
+in vec3 aVertexPosition;
 //attribute vec3 aNormals;
-attribute vec2 aTexCoords;
+in vec2 aTexCoords;
 
-varying vec2 texCoords;
+out vec2 texCoords;
 //varying vec3 normals;
-varying vec3 vPosition;
-varying vec3 vViewVec;  
-varying vec3 vLightVec;
+out vec3 vPosition;
+out vec3 vViewVec;  
+out vec3 vLightVec;
 
 uniform float uLambda;
 uniform float uOrientation;
@@ -33,9 +33,11 @@ uniform float uWeight;
 uniform float uT;
 
 uniform bool DEBUG;
-varying vec4 vDebugColor;
+out vec4 vDebugColor;
 
 uniform sampler2D uExemplar;
+
+
 mat3 getT(vec2 u){
     mat3 TFrequency = mat3(
         vec3(uFreqency, 0.0, 0.0),
@@ -118,7 +120,7 @@ vec2 getG(vec2 u){
         mat3 T = getT(ui);
         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
 
-        vec2 sampleE = texture2D(uExemplar, uv).rg * 2.0 - 1.0;
+        vec2 sampleE = texture(uExemplar, uv).rg * 2.0 - 1.0;
         G += wi * sampleE;
     }
 

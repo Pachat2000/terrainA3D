@@ -1,4 +1,4 @@
-#version 100
+#version 300 es
 
 precision mediump float;
 
@@ -21,28 +21,29 @@ uniform mat3 uNormalMatrix;
 
 uniform bool uNormalizing;
 
-varying vec3 vPosition;
-varying vec2 texCoords;
-varying vec3 vViewVec;  
-varying vec3 vLightVec;
+in vec3 vPosition;
+in vec2 texCoords;
+in vec3 vViewVec;  
+in vec3 vLightVec;
 
 uniform bool DEBUG;
-varying vec4 vDebugColor;
+in vec4 vDebugColor;
 
+out vec4 fragColor;
 
 void main(void)
 {
     //vec4 color = uMaterialColor;
 	vec4 color = vec4(0.0,0.0,1.0,0.0);
 	if(DEBUG){
-		gl_FragColor = vDebugColor;
+		fragColor = vDebugColor;
 		return;
 	}
-	if(uTexturing) color = texture2D(uTextureUnit,texCoords) * uMaterialColor;
+	if(uTexturing) color = texture(uTextureUnit,texCoords) * uMaterialColor;
 	
 	if (uLighting)
 	{
-		vec3 normalMap = texture2D(uSampler, texCoords).rgb * 2.0 - 1.0;
+		vec3 normalMap = texture(uSampler, texCoords).rgb * 2.0 - 1.0;
 		vec3 normal = normalize(uNormalMatrix * normalMap);
 		
 		//vec3 normal = vec3(normalMap.x, normalMap.z, -normalMap.y);
@@ -61,9 +62,9 @@ void main(void)
 			float specWeight = pow(nDotH, uMaterialShininess); // (n.h)^b 
 			specular = uLightSpecular * specWeight * uMaterialSpecular;
 		}
-	  	gl_FragColor =  vec4(0.0,0.0,1.0,0.0);
+	  	fragColor =  vec4(0.0,0.0,1.0,0.0);
     }
-	else gl_FragColor =  vec4(0.0,0.0,1.0,0.0);
+	else fragColor =  vec4(0.0,0.0,1.0,0.0);
 	
 
 	// LAMBERT
