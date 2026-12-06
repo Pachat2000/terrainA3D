@@ -1,5 +1,5 @@
 #version 300 es
-precision mediump float;
+precision highp float;
 const float PI = 3.14159265359;
 
 // Matrices
@@ -22,39 +22,62 @@ out vec3 vPosition;
 out vec3 vViewVec;  
 out vec3 vLightVec;
 
-uniform float uLambda;
-uniform float uOrientation;
+uniform float uLambda[3];
+uniform float uOrientation[3];
 uniform float uDeltaProfil;
-uniform float uFreqency;
-uniform float uVelocity;
 uniform float uDeltaDeep;
 uniform float uNtiles;
-uniform float uWeight;
 uniform float uT;
 
-uniform bool DEBUG;
-out vec4 vDebugColor;
-
 uniform sampler2D uExemplar;
+out vec2 vWorldPos;
 
 
-mat3 getT(vec2 u){
+// mat3 getT(vec2 u){
+//     // on divise par le nombre de cycle de exemplar
+//     float texFreq = uFreqency / 8.0;
+//     mat3 TFrequency = mat3(
+//         vec3(texFreq, 0.0, 0.0),
+//         vec3(0.0, texFreq , 0.0),
+//         vec3(0.0, 0.0, 1.0)
+//     );
+
+//     mat3 TOrientation = mat3(
+//         vec3(cos(uOrientation), -sin(uOrientation), 0.0),
+//         vec3(sin(uOrientation), cos(uOrientation) , 0.0),
+//         vec3(0.0, 0.0, 1.0)
+//     );
+
+//     mat3 TVelocity = mat3(
+//         vec3(1.0, 0.0, 0.0),
+//         vec3(0.0, 1.0, 0.0),
+//         vec3(-uVelocity * uT, 0.0, 1.0)
+//     );
+
+//     mat3 T = TFrequency*TOrientation*TVelocity;
+
+//     return T;
+// }
+
+mat3 getT(vec2 u, float frequency, float orientation, float velocity){
+    // on divise par le nombre de cycle de exemplar
+    float texFreq = frequency / 8.0;
     mat3 TFrequency = mat3(
-        vec3(uFreqency, 0.0, 0.0),
-        vec3(0.0, uFreqency , 0.0),
+        vec3(texFreq, 0.0, 0.0),
+        vec3(0.0, texFreq , 0.0),
         vec3(0.0, 0.0, 1.0)
     );
 
     mat3 TOrientation = mat3(
-        vec3(cos(uOrientation), -sin(uOrientation), 0.0),
-        vec3(sin(uOrientation), cos(uOrientation) , 0.0),
+        vec3(cos(orientation), -sin(orientation), 0.0),
+        vec3(sin(orientation), cos(orientation) , 0.0),
         vec3(0.0, 0.0, 1.0)
     );
 
     mat3 TVelocity = mat3(
         vec3(1.0, 0.0, 0.0),
         vec3(0.0, 1.0, 0.0),
-        vec3(2.0 * PI * uVelocity * uT, 0.0, 1.0)
+        vec3(-velocity * uT, 0.0, 1.0)
     );
 
     mat3 T = TFrequency*TOrientation*TVelocity;
@@ -96,8 +119,37 @@ void hexGrid(vec2 uv, out vec2 u1, out vec2 u2, out vec2 u3, out vec3 weights) {
     u2 = skewedToGrid * v2;
     u3 = skewedToGrid * v3;
 }
+// vec2 getG(vec2 u) {
+//     float tileScale = 1.0 / uNtiles;
+//     vec2 uGrid = u * uNtiles;
 
-vec2 getG(vec2 u){
+//     vec2 u1, u2, u3;
+//     vec3 w;
+//     hexGrid(uGrid, u1, u2, u3, w);
+
+//     vec2 centres[3];
+//     centres[0] = u1 * tileScale;
+//     centres[1] = u2 * tileScale;
+//     centres[2] = u3 * tileScale;
+
+//     vec2 G = vec2(0.0);
+
+//     for (int i = 0; i < 3; i++) {
+//         vec2 ui = centres[i];
+//         float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
+
+//         vec2 hi = hash22(ui);
+//         mat3 T = getT(ui);
+//         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
+//         vec2 sampleE = textureLod(uExemplar, uv, 0.0).rg * 2.0 - 1.0;
+//         G += wi * sampleE;
+//     }
+
+//     G /= sqrt(dot(w, w));
+//     return uDeltaProfil * G;
+// }
+
+vec2 getG(vec2 u, float frequency, float orientation, float velocity) {
     float tileScale = 1.0 / uNtiles;
     vec2 uGrid = u * uNtiles;
 
@@ -117,10 +169,9 @@ vec2 getG(vec2 u){
         float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
 
         vec2 hi = hash22(ui);
-        mat3 T = getT(ui);
+        mat3 T = getT(ui, frequency, orientation, velocity);
         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
-
-        vec2 sampleE = texture(uExemplar, uv).rg * 2.0 - 1.0;
+        vec2 sampleE = textureLod(uExemplar, uv, 0.0).rg * 2.0 - 1.0;
         G += wi * sampleE;
     }
 
@@ -147,38 +198,54 @@ float getH(float phi, float delta){
     return cos(phi + delta * sin(phi));
 }
 
-float getHeight(float H){
-    return H / (2.0 * PI * uFreqency);
+// float getHeight(float H){
+//     return H / (2.0 * PI * uFreqency);
+// }
+
+float getHeight(float H, float frequency){
+    return H / (2.0 * PI * frequency);
 }
 
 float getDelta(vec2 G){
-    float x = length(G);
-    float e2x = exp(2.0 * x);
-    return (e2x - 1.0) / (e2x + 1.0);
+    return tanh(length(G));
 }
 
 float getPhi(vec2 G){
     return atan(G.y, G.x);
 }
 
-float getO(vec2 u, float t){
-    vec2 G = getG(u);
-    float H = getHeight(getH(getPhi(G), getDelta(G)));
+// float getO(vec2 u, float t){
+//     vec2 G = getG(u);
+//     float H = getHeight(getH(getPhi(G), getDelta(G)));
+//     return H;
+// }
+
+float getO(vec2 u, float t, float frequency, float orientation, float velocity){
+    vec2 G = getG(u, frequency, orientation, velocity);
+    float H = getHeight(getH(getPhi(G), getDelta(G)), frequency);
     return H;
+}
+
+float waveCalculate(vec2 u, float t){
+    float add = 0.0;
+    // rajout de poids afin que les vague ne se marche pas entre eux
+    float weights[3] = float[3](1.0, 0.45, 0.20);
+    for(int i = 0; i < 3; i++){
+        float lambda = uLambda[i];
+        float orientation = uOrientation[i];
+        float frequency = 1.0/lambda;
+        float velocity = sqrt((lambda*9.81)/(2.0*PI));
+        add += weights[i] * getO(u, t, frequency, orientation, velocity);
+    }
+    return add;
 }
 
 void main(void) {
     //vec3 normal = uNormalMatrix * aNormals;
+
     vec3 tmp = aVertexPosition;
-    
-    if(DEBUG){
-        float h = getO(aTexCoords, uT);
-        float normH = clamp(h * 5.0 + 0.5, 0.0, 1.0);
-        vDebugColor = vec4(normH, 1.0 - abs(normH - 0.5) * 2.0, 1.0 - normH, 1.0);
-    }
-    else{
-        tmp.z += getO(aTexCoords,uT);
-    }
+    vWorldPos = aVertexPosition.xy;
+    tmp.z += waveCalculate(aVertexPosition.xy,uT);
     vPosition = tmp;
     vec4 pos=uMVMatrix*vec4(tmp, 1.0);
     //normals = normal;

@@ -533,17 +533,14 @@ class wave {
 	constructor(){
 		this.shaderName='wave';
 		this.loaded=-1;
-		this.lambda = 1;
-		this.orientation = Math.atan2(1.2, 1.3);
-		this.delta_profil = 1;
-		this.freqency = 1/this.lambda;
-		this.velocity =0.05 * Math.sqrt((this.lambda*9.81)/(2*Math.PI));
-		this.delta_deep = 8.0;
-		this.ntiles = 1;
-		this.weight = 1/this.ntiles;
+		this.lambda = [1.2, 0.7, 0.42];
+		this.orientation = 	[0.35, 0.75, -0.20];
+		this.delta_profil = 0.1;
+		this.delta_deep = 1.0;
+		this.ntiles = 0.5;
 		this.start_time = performance.now();
 		this.time = 0.0;
-		this.debug = false;
+		this.debug = 0;
 		this.initAll();
 	}
 
@@ -556,8 +553,8 @@ class wave {
 			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texImage);
-			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+			gl.generateMipmap(gl.TEXTURE_2D);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
 			gl.activeTexture(gl.TEXTURE0);
@@ -573,7 +570,7 @@ class wave {
 	}
 
 	initAll() {
-		var size = 2.0; 
+		var size = 5.0; 
 		var res = 128;  
 		var vertices = [];
 		var texcoords = [];
@@ -664,21 +661,15 @@ class wave {
 		this.shader.uLambda = gl.getUniformLocation(this.shader, "uLambda");
 		this.shader.uOrientation = gl.getUniformLocation(this.shader, "uOrientation");
 		this.shader.uDeltaProfil = gl.getUniformLocation(this.shader, "uDeltaProfil");
-		this.shader.uFreqency = gl.getUniformLocation(this.shader, "uFreqency");
-		this.shader.uVelocity = gl.getUniformLocation(this.shader, "uVelocity");
 		this.shader.uDeltaDeep = gl.getUniformLocation(this.shader, "uDeltaDeep");
 		this.shader.uNtiles = gl.getUniformLocation(this.shader, "uNtiles");
-		this.shader.uWeight = gl.getUniformLocation(this.shader, "uWeight");
 		this.shader.uT = gl.getUniformLocation(this.shader, "uT");
 
-		gl.uniform1f(this.shader.uLambda, this.lambda);
-		gl.uniform1f(this.shader.uOrientation, this.orientation);
+		gl.uniform1fv(this.shader.uLambda, this.lambda);
+		gl.uniform1fv(this.shader.uOrientation, this.orientation);
 		gl.uniform1f(this.shader.uDeltaProfil, this.delta_profil);
-		gl.uniform1f(this.shader.uFreqency, this.freqency);
-		gl.uniform1f(this.shader.uVelocity, this.velocity);
 		gl.uniform1f(this.shader.uDeltaDeep, this.delta_deep);
 		gl.uniform1f(this.shader.uNtiles, this.ntiles);
-		gl.uniform1f(this.shader.uWeight, this.weight);
 
 		this.time = (performance.now() - this.start_time) / 1000.0;
 		gl.uniform1f(this.shader.uT, this.time);
