@@ -534,15 +534,66 @@ class wave {
 	constructor(){
 		this.shaderName='wave';
 		this.loaded=-1;
-		this.lambda = [1.2, 0.7, 0.42];
-		this.orientation = 	[0.35, 0.75, -0.20];
-		this.delta_profil = 0.1;
-		this.delta_deep = 1.0;
-		this.ntiles = 0.5;
+		this.lambda = [20.2, 5.7, 10.42, 20.0];
+		this.orientation = 	[0.35, 0.75, -0.20, -20.0];
+		this.delta_profil = 0.34;
+		this.ntiles = 1;
 		this.start_time = performance.now();
 		this.time = 0.0;
 		this.debug = 0;
 		this.initAll();
+		this.profileMapTex = this.createProfileMapTexture(256, 128);
+	}
+	createProfileMapTexture(width = 256, height = 128) {
+		const data = new Float32Array(width * height);
+		const samples = 1024;
+
+		for (let j = 0; j < height; j++) {
+			const delta = j / (height - 1);
+
+			const xs = new Float32Array(samples + 1);
+			const zs = new Float32Array(samples + 1);
+			for (let k = 0; k <= samples; k++) {
+				const theta = (k / samples) * 2.0 * Math.PI;
+				xs[k] = theta - delta * Math.sin(theta);
+				zs[k] = delta * Math.cos(theta);
+			}
+
+			let k = 0;
+			for (let i = 0; i < width; i++) {
+				const phi = (i / width) * 2.0 * Math.PI;
+				while (k < samples - 1 && xs[k + 1] < phi) {
+					k++;
+				}
+				const span = xs[k + 1] - xs[k];
+				const t = span > 1e-6 ? (phi - xs[k]) / span : 0.0;
+				data[j * width + i] = zs[k] * (1.0 - t) + zs[k + 1] * t;
+			}
+		}
+
+		const tex = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, tex);
+		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+		gl.texImage2D(
+			gl.TEXTURE_2D,
+			0,
+			gl.R16F,
+			width,
+			height,
+			0,
+			gl.RED,
+			gl.FLOAT,
+			data
+		);
+
+
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+		gl.bindTexture(gl.TEXTURE_2D, null);
+		return tex;
 	}
 
 	loadTexture(src)
@@ -571,8 +622,8 @@ class wave {
 	}
 
 	initAll() {
-		var size = 5.0; 
-		var res = 128;  
+		var size = 10.0; 
+		var res = 240;  
 		var vertices = [];
 		var texcoords = [];
 		var indices = [];
@@ -662,14 +713,12 @@ class wave {
 		this.shader.uLambda = gl.getUniformLocation(this.shader, "uLambda");
 		this.shader.uOrientation = gl.getUniformLocation(this.shader, "uOrientation");
 		this.shader.uDeltaProfil = gl.getUniformLocation(this.shader, "uDeltaProfil");
-		this.shader.uDeltaDeep = gl.getUniformLocation(this.shader, "uDeltaDeep");
 		this.shader.uNtiles = gl.getUniformLocation(this.shader, "uNtiles");
 		this.shader.uT = gl.getUniformLocation(this.shader, "uT");
 
 		gl.uniform1fv(this.shader.uLambda, this.lambda);
 		gl.uniform1fv(this.shader.uOrientation, this.orientation);
 		gl.uniform1f(this.shader.uDeltaProfil, this.delta_profil);
-		gl.uniform1f(this.shader.uDeltaDeep, this.delta_deep);
 		gl.uniform1f(this.shader.uNtiles, this.ntiles);
 
 		this.time = (performance.now() - this.start_time) / 1000.0;
@@ -717,6 +766,12 @@ class wave {
 
 		this.shader.uDebug = gl.getUniformLocation(this.shader, "DEBUG");
 		gl.uniform1i(this.shader.uDebug, this.debug);
+
+		this.shader.uProfileMap = gl.getUniformLocation(this.shader, "uProfileMap");
+
+		gl.activeTexture(gl.TEXTURE2);
+		gl.bindTexture(gl.TEXTURE_2D, this.profileMapTex);
+		gl.uniform1i(this.shader.uProfileMap, 2);
 	}
 
 	draw() {

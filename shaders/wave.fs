@@ -28,10 +28,9 @@ in vec2 texCoords;
 in vec3 vViewVec;  
 in vec3 vLightVec;
 
-uniform float uLambda[3];
-uniform float uOrientation[3];
+uniform float uLambda[4];
+uniform float uOrientation[4];
 uniform float uDeltaProfil;
-uniform float uDeltaDeep;
 uniform float uNtiles;
 uniform float uT;
 uniform sampler2D uExemplar;
@@ -40,31 +39,8 @@ uniform int DEBUG;
 
 out vec4 fragColor;
 in vec2 vWorldPos;
-// mat3 getT(vec2 u){
-//     // on divise par le nombre de cycle de exemplar
-//     float texFreq = uFreqency / 8.0;
-//     mat3 TFrequency = mat3(
-//         vec3(texFreq, 0.0, 0.0),
-//         vec3(0.0, texFreq , 0.0),
-//         vec3(0.0, 0.0, 1.0)
-//     );
 
-//     mat3 TOrientation = mat3(
-//         vec3(cos(uOrientation), -sin(uOrientation), 0.0),
-//         vec3(sin(uOrientation), cos(uOrientation) , 0.0),
-//         vec3(0.0, 0.0, 1.0)
-//     );
-
-//     mat3 TVelocity = mat3(
-//         vec3(1.0, 0.0, 0.0),
-//         vec3(0.0, 1.0, 0.0),
-//         vec3(-uVelocity * uT, 0.0, 1.0)
-//     );
-
-//     mat3 T = TFrequency*TOrientation*TVelocity;
-
-//     return T;
-// }
+uniform sampler2D uProfileMap;
 
 mat3 getT(vec2 u, float frequency, float orientation, float velocity){
     // on divise par le nombre de cycle de exemplar
@@ -100,74 +76,55 @@ vec2 hash22(vec2 p) {
     return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-void hexGrid(vec2 uv, out vec2 u1, out vec2 u2, out vec2 u3, out vec3 weights) {
-    mat2 gridToSkewed = mat2(1.0, -0.57735027, 0.0, 1.15470054);
-    vec2 skewed = gridToSkewed * uv;
+void hexGrid(vec2 uv, float gridScale, out vec2 u1, out vec2 u2, out vec2 u3, out vec3 weights) {
+    vec2 scaledUv = uv * gridScale;
 
-    vec2 baseId = floor(skewed);
+    const mat2 gridToSkewed = mat2(
+        vec2(1.0, 0.0),
+        vec2(-0.57735027, 1.15470054)
+    );
+    const mat2 skewedToGrid = inverse(gridToSkewed);
+
+    vec2 skewed = gridToSkewed * scaledUv;
+    ivec2 baseId = ivec2(floor(skewed));
     vec3 temp = vec3(fract(skewed), 0.0);
     temp.z = 1.0 - temp.x - temp.y;
 
-    vec2 v1, v2, v3;
+    ivec2 vert1, vert2, vert3;
+    vec3 w;
     if (temp.z > 0.0) {
-        weights = vec3(temp.z, temp.y, temp.x);
-        v1 = baseId;
-        v2 = baseId + vec2(0.0, 1.0);
-        v3 = baseId + vec2(1.0, 0.0);
+        w = vec3(temp.z, temp.y, temp.x);
+        vert1 = baseId + ivec2(0, 0);
+        vert2 = baseId + ivec2(0, 1);
+        vert3 = baseId + ivec2(1, 0);
     } else {
-        weights = vec3(-temp.z, 1.0 - temp.y, 1.0 - temp.x);
-        v1 = baseId + vec2(1.0, 1.0);
-        v2 = baseId + vec2(1.0, 0.0);
-        v3 = baseId + vec2(0.0, 1.0);
+        w = vec3(-temp.z, 1.0 - temp.x, 1.0 - temp.y);
+        vert1 = baseId + ivec2(1, 1);
+        vert2 = baseId + ivec2(0, 1);
+        vert3 = baseId + ivec2(1, 0);
     }
 
-    mat2 skewedToGrid = mat2(1.0, 0.5, 0.0, 0.8660254);
-    u1 = skewedToGrid * v1;
-    u2 = skewedToGrid * v2;
-    u3 = skewedToGrid * v3;
+    u1 = (skewedToGrid * vec2(vert1)) / gridScale;
+    u2 = (skewedToGrid * vec2(vert2)) / gridScale;
+    u3 = (skewedToGrid * vec2(vert3)) / gridScale;
+
+    float norm = sqrt(dot(w, w));
+    weights = w / norm;
 }
-// vec2 getG(vec2 u) {
-//     float tileScale = 1.0 / uNtiles;
-//     vec2 uGrid = u * uNtiles;
 
-//     vec2 u1, u2, u3;
-//     vec3 w;
-//     hexGrid(uGrid, u1, u2, u3, w);
 
-//     vec2 centres[3];
-//     centres[0] = u1 * tileScale;
-//     centres[1] = u2 * tileScale;
-//     centres[2] = u3 * tileScale;
-
-//     vec2 G = vec2(0.0);
-
-//     for (int i = 0; i < 3; i++) {
-//         vec2 ui = centres[i];
-//         float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
-
-//         vec2 hi = hash22(ui);
-//         mat3 T = getT(ui);
-//         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
-//         vec2 sampleE = textureLod(uExemplar, uv, 0.0).rg * 2.0 - 1.0;
-//         G += wi * sampleE;
-//     }
-
-//     G /= sqrt(dot(w, w));
-//     return uDeltaProfil * G;
-// }
-
-vec2 getG(vec2 u, float frequency, float orientation, float velocity) {
-    float tileScale = 1.0 / uNtiles;
-    vec2 uGrid = u * uNtiles;
+vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lambda) {
+    float gridScale = uNtiles / (2.0 * lambda);
 
     vec2 u1, u2, u3;
     vec3 w;
-    hexGrid(uGrid, u1, u2, u3, w);
+    hexGrid(u, gridScale, u1, u2, u3, w);
+    
 
     vec2 centres[3];
-    centres[0] = u1 * tileScale;
-    centres[1] = u2 * tileScale;
-    centres[2] = u3 * tileScale;
+    centres[0] = u1;
+    centres[1] = u2;
+    centres[2] = u3;
 
     vec2 G = vec2(0.0);
 
@@ -175,39 +132,23 @@ vec2 getG(vec2 u, float frequency, float orientation, float velocity) {
         vec2 ui = centres[i];
         float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
 
-        vec2 hi = hash22(ui);
+        vec2 hi = hash22(floor(ui * gridScale + 0.5));
         mat3 T = getT(ui, frequency, orientation, velocity);
         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
         vec2 sampleE = textureLod(uExemplar, uv, 0.0).rg * 2.0 - 1.0;
         G += wi * sampleE;
     }
 
-    G /= sqrt(dot(w, w));
     return uDeltaProfil * G;
 }
 
-/* old getG()
 
-vec2 getG(vec2 u){
-    float c = cos(uOrientation);
-    float s = sin(uOrientation);
-
-    mat3 T = getT(u);
-
-
-    vec2 uv = (T * vec3(u, 1.0)).xy;;
-
-    return uDeltaProfil* (texture2D(uExemplar, uv).rg * 2.0 - 1.0);
-}
-*/
-
-float getH(float phi, float delta){ 
-    return cos(phi + delta * sin(phi));
+float getH(float phi, float delta) {
+    float u = phi / (2.0 * PI);
+    float v = clamp(delta, 0.0, 1.0);
+    return textureLod(uProfileMap, vec2(u, v), 0.0).r;
 }
 
-// float getHeight(float H){
-//     return H / (2.0 * PI * uFreqency);
-// }
 
 float getHeight(float H, float frequency){
     return H / (2.0 * PI * frequency);
@@ -221,14 +162,9 @@ float getPhi(vec2 G){
     return atan(G.y, G.x);
 }
 
-// float getO(vec2 u, float t){
-//     vec2 G = getG(u);
-//     float H = getHeight(getH(getPhi(G), getDelta(G)));
-//     return H;
-// }
 
-float getO(vec2 u, float t, float frequency, float orientation, float velocity){
-    vec2 G = getG(u, frequency, orientation, velocity);
+float getO(vec2 u, float t, float frequency, float orientation, float velocity, float lambda){
+    vec2 G = getG(u, frequency, orientation, velocity, lambda);
     float H = getHeight(getH(getPhi(G), getDelta(G)), frequency);
     return H;
 }
@@ -236,13 +172,13 @@ float getO(vec2 u, float t, float frequency, float orientation, float velocity){
 float waveCalculate(vec2 u, float t){
     float add = 0.0;
     // rajout de poids afin que les vague ne se marche pas entre eux
-    float weights[3] = float[3](1.0, 0.45, 0.20);
+    //float weights[3] = float[3](1.0, 0.45, 0.20);
     for(int i = 0; i < 3; i++){
         float lambda = uLambda[i];
         float orientation = uOrientation[i];
         float frequency = 1.0/lambda;
         float velocity = sqrt((lambda*9.81)/(2.0*PI));
-        add += weights[i] *getO(u, t, frequency, orientation, velocity);
+        add += getO(u, t, frequency, orientation, velocity, lambda);
     }
     return add;
 }
@@ -254,9 +190,8 @@ vec3 computeWaveNormal(vec2 u) {
 
     float det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
     if (abs(det) < 1e-8) return vec3(0.0, 0.0, 1.0);
-    mat2 invJ = mat2(J[1][1], -J[0][1], -J[1][0], J[0][0]) / det;
-
-    vec2 slope = invJ * dh;
+    mat2 invJT = mat2(J[1][1], -J[1][0], -J[0][1], J[0][0]) / det;
+    vec2 slope = invJT * dh;
     return normalize(vec3(-slope.x, -slope.y, 1.0));
 }
 
