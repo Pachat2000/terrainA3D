@@ -22,6 +22,7 @@ var isWireframe = false;
 var isTextured = false;
 var isLandDisplay = false;
 var isObjDisplay = false;
+var isWaveDisplay = false;
 var selectedObj = null;
 var isWaterDisplay = false;
 var WAVE = null;
@@ -879,7 +880,7 @@ function drawScene() {
 	if(isLandDisplay) LAND.draw();
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
-	WAVE.draw();
+	if(isWaveDisplay) WAVE.draw();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -939,6 +940,7 @@ document.addEventListener("DOMContentLoaded", () => {
 		OBJ1 = new objmesh('obj/'+ e.target.value);
 	});
 
+	/* REMETTRE AVEC AFFICHAGE RIVIERE
 	var toggleText = document.getElementById("waterDisplay");
     if (toggleText) {
 		isWaterDisplay = toggleText.checked;
@@ -956,6 +958,31 @@ document.addEventListener("DOMContentLoaded", () => {
 		if (!RIVER) return;
 		RIVER.bumpmap = RIVER.loadTexture('bumpmap/' + e.target.value);
 	});
+	*/
+
+
+	var toggleText = document.getElementById("waveDisplay");
+	if(toggleText) {
+		isWaveDisplay = toggleText.checked;
+		toggleText.addEventListener("change", (e) => {
+			isWaveDisplay = e.target.checked;
+		});
+	}
+
+	document.getElementById("deltaDeep").addEventListener("change", (e) => {
+		if(!WAVE) return;
+		WAVE.delta_deep = e.target.value ;
+	})
+
+	document.getElementById("nTiles").addEventListener("change", (e) => {
+		if(!WAVE) return;
+		WAVE.ntiles = e.target.value ;
+	})
+
+	document.getElementById("deltaProfil").addEventListener("change", (e) => {
+		if(!WAVE) return;
+		WAVE.delta_profil = e.target.value ;
+	})
 });
 
 

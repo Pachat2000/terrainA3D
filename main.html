@@ -68,7 +68,9 @@
 
     </div>
 
-	<!-- PARAMETRE RIVIERE -->
+	<!-- PARAMETRE RIVIERE 
+
+  // TODO : VOIR PLUS TARD SI BESOIN DE LE REAFFICHER
 
 	<div class="col-6">
         <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
@@ -102,8 +104,41 @@
 
         </div>
       </div>
+      -->
 
-	  <!-- PARAMETRE OBJ -->
+    <!-- PARAMETRE WAVE TODO : mettre a jour avec les bons param -->
+
+    <div class="col-6">
+        <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+          <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres des vagues</h5>
+
+          <div class="mb-3">
+            <label class="form-label text-secondary fw-semibold small text-uppercase">Affichage</label>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="waveDisplay">
+              <label class="form-check-label" for="waveActivation">Afficher</label>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="deltaDeep" class="form-label text-secondary fw-semibold small text-uppercase">Profondeur</label>
+            <input type="number" id="deltaDeep" class="form-control bg-dark text-light border-secondary" value="1.0" step="0.1" min="0" max="10">
+          </div>
+
+          <div class="mb-3">
+            <label for="nTiles" class="form-label text-secondary fw-semibold small text-uppercase">Nombre de tuiles</label>
+            <input type="number" id="nTiles" class="form-control bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
+          </div>
+
+          <div class="mb-3">
+            <label for="deltaProfil" class="form-label text-secondary fw-semibold small text-uppercase">Profil</label>
+            <input type="number" id="deltaProfil" class="form-control bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
+          </div>
+
+      </div>
+    </div>
+
+    <!-- PARAMETRE OBJ -->
 
 	  <div class="col-6">
         <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
