@@ -715,11 +715,13 @@ class wave {
 		this.shader.uDeltaProfil = gl.getUniformLocation(this.shader, "uDeltaProfil");
 		this.shader.uNtiles = gl.getUniformLocation(this.shader, "uNtiles");
 		this.shader.uT = gl.getUniformLocation(this.shader, "uT");
+		this.shader.uNumWaves = gl.getUniformLocation(this.shader, "uNumWaves");
 
 		gl.uniform1fv(this.shader.uLambda, this.lambda);
 		gl.uniform1fv(this.shader.uOrientation, this.orientation);
 		gl.uniform1f(this.shader.uDeltaProfil, this.delta_profil);
 		gl.uniform1f(this.shader.uNtiles, this.ntiles);
+		gl.uniform1i(this.shader.uNumWaves, this.lambda.length);
 
 		this.time = (performance.now() - this.start_time) / 1000.0;
 		gl.uniform1f(this.shader.uT, this.time);

@@ -1,8 +1,8 @@
 #version 300 es
-
 precision highp float;
+precision highp int;
 const float PI = 3.14159265359;
-
+#define MAX_WAVES 5
 
 uniform vec3 uLightPos;
 uniform vec4 uAmbiantLight;
@@ -28,8 +28,9 @@ in vec2 texCoords;
 in vec3 vViewVec;  
 in vec3 vLightVec;
 
-uniform float uLambda[4];
-uniform float uOrientation[4];
+uniform int uNumWaves;
+uniform float uLambda[MAX_WAVES];
+uniform float uOrientation[MAX_WAVES];
 uniform float uDeltaProfil;
 uniform float uNtiles;
 uniform float uT;
@@ -173,7 +174,8 @@ float waveCalculate(vec2 u, float t){
     float add = 0.0;
     // rajout de poids afin que les vague ne se marche pas entre eux
     //float weights[3] = float[3](1.0, 0.45, 0.20);
-    for(int i = 0; i < 3; i++){
+    for(int i = 0; i < MAX_WAVES; i++){
+        if (i >= uNumWaves) break;
         float lambda = uLambda[i];
         float orientation = uOrientation[i];
         float frequency = 1.0/lambda;
