@@ -983,6 +983,11 @@ document.addEventListener("DOMContentLoaded", () => {
 		if(!WAVE) return;
 		WAVE.delta_profil = e.target.value ;
 	})
+
+	document.getElementById("waveDebug").addEventListener("change", (e) => {
+		if(!WAVE) return;
+		WAVE.debug = e.target.value ;
+	})
 });
 
 
