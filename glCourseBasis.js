@@ -1024,11 +1024,6 @@ document.addEventListener("DOMContentLoaded", () => {
 		});
 	}
 
-	document.getElementById("deltaDeep").addEventListener("change", (e) => {
-		if(!WAVE) return;
-		WAVE.delta_deep = e.target.value ;
-	})
-
 	document.getElementById("nTiles").addEventListener("change", (e) => {
 		if(!WAVE) return;
 		WAVE.ntiles = e.target.value ;
