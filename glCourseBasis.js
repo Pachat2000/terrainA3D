@@ -925,6 +925,7 @@ function webGLStart() {
 	OBJ1 = new objmesh('obj/bunny.obj');
 	//OBJ2 = new objmesh('porsche.obj');
 	WAVE = new wave();
+	afficherOndes();
 	
 	tick();
 }
@@ -937,7 +938,31 @@ function drawScene() {
 	if(isLandDisplay) LAND.draw();
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
+	console.log("isWaveDisplay :", isWaveDisplay);
 	if(isWaveDisplay) WAVE.draw();
+}
+
+function afficherOndes() {
+		if (!WAVE) return;
+		wavesList.innerHTML = '';
+
+		for (let i = 0; i < WAVE.lambda.length; i++) {
+			const li = document.createElement('li');
+			li.className = 'list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-1 px-2 small';
+
+			li.innerHTML = `
+			<span>
+				<strong class="text-secondary">λ :</strong> ${WAVE.lambda[i]} 
+				<span class="text-secondary mx-1">|</span> 
+				<strong class="text-secondary">Orientation :</strong> ${WAVE.orientation[i]}
+			</span>
+			<button class="btn btn-sm btn-outline-danger py-0 px-2" data-index="${i}">×</button>
+			`;
+
+			wavesList.appendChild(li);
+		}
+		console.log("Lambdas :", WAVE.lambda);
+		console.log("Orientations :", WAVE.orientation);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1040,7 +1065,48 @@ document.addEventListener("DOMContentLoaded", () => {
 		if(!WAVE) return;
 		WAVE.debug = e.target.value ;
 	})
-});
+
+
+	const lambdaInput = document.getElementById('lambdaInput');
+	const orientationInput = document.getElementById('orientationInput');
+	const addWaveBtn = document.getElementById('addWaveBtn');
+	const wavesList = document.getElementById('wavesList');
+	
+	function ajouterOnde() {
+	const valLambda = parseFloat(lambdaInput.value);
+	const valOrientation = parseFloat(orientationInput.value);
+
+	if (!isNaN(valLambda) && !isNaN(valOrientation)) {
+		WAVE.lambda.push(valLambda); 
+		WAVE.orientation.push(valOrientation);
+
+		lambdaInput.value = '';
+		orientationInput.value = '';
+		lambdaInput.focus();
+
+		afficherOndes();
+	}
+	}
+
+	addWaveBtn.addEventListener('click', ajouterOnde);
+
+	[lambdaInput, orientationInput].forEach(input => {
+	input.addEventListener('keypress', (e) => {
+		if (e.key === 'Enter') ajouterOnde();
+	});
+	});
+
+	wavesList.addEventListener('click', (e) => {
+	if (e.target.tagName === 'BUTTON') {
+		const index = parseInt(e.target.getAttribute('data-index'), 10);
+		
+		WAVE.lambda.splice(index, 1);
+		WAVE.orientation.splice(index, 1);
+
+		afficherOndes();
+	}
+	});
+})
 
 
 

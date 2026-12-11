@@ -139,6 +139,23 @@
             </select>
           </div>
 
+          <!-- TEST TODO : modifier id et nom du label -->
+          <div class="mb-3">
+            <label class="form-label text-secondary fw-semibold small text-uppercase">Ondes (Lambda / Orientation)</label>
+
+            <!-- Double input côte à côte + bouton d'ajout -->
+            <div class="input-group mb-2">
+              <input type="number" id="lambdaInput" class="form-control bg-dark text-light border-secondary" placeholder="Lambda (λ)" step="0.1" min="0.1">
+              <input type="number" id="orientationInput" class="form-control bg-dark text-light border-secondary" placeholder="Angle (°)" step="1">
+              <button class="btn btn-outline-light" type="button" id="addWaveBtn">+</button>
+            </div>
+
+            <!-- Liste des tuples actifs -->
+            <ul id="wavesList" class="list-group list-group-flush border border-secondary rounded">
+              <!-- Généré en JS -->
+            </ul>
+          </div>
+
       </div>
     </div>
 
