@@ -842,6 +842,48 @@ class cloud {
 
 		loadShaders(this);
 	}
+
+	setShadersParams() {
+		gl.useProgram(this.shader);
+
+		// Attrib de somm
+		this.shader.vAttrib = gl.getAttribLocation(this.shader, "aVertexPosition");
+		gl.enableVertexAttribArray(this.shader.vAttrib);
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
+		gl.vertexAttribPointer(this.shader.vAttrib, this.vBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+		this.shader.pMatrixUniform = gl.getUniformLocation(this.shader, "uPMatrix");
+		this.shader.mvMatrixUniform = gl.getUniformLocation(this.shader, "uModelViewMatrix");
+		this.shader.uInvMVMatrix = gl.getUniformLocation(this.shader, "uInvModelViewMatrix");
+
+		mat4.identity(mvMatrix);
+		mat4.translate(mvMatrix, distCENTER);
+		mat4.multiply(mvMatrix, rotMatrix);
+
+		gl.uniformMatrix4fv(this.shader.pMatrixUniform, false, pMatrix);
+		gl.uniformMatrix4fv(this.shader.mvMatrixUniform, false, mvMatrix);
+
+		var invMVMatrix = mat4.create();
+		mat4.inverse(mvMatrix, invMVMatrix);
+		gl.uniformMatrix4fv(this.shader.uInvMVMatrix, false, invMVMatrix);
+
+		// Param de la boite nuageuse
+		this.shader.uDensity = gl.getUniformLocation(this.shader, "uDensity");
+		this.shader.uAlt = gl.getUniformLocation(this.shader, "uAlt");
+		this.shader.uThickness = gl.getUniformLocation(this.shader, "uThickness");
+		this.shader.uSize = gl.getUniformLocation(this.shader, "uSize");
+
+		gl.uniform1f(this.shader.uDensity, this.density);
+		gl.uniform1f(this.shader.uAlt, this.alt);
+		gl.uniform1f(this.shader.uThickness, this.thickness);
+		gl.uniform1f(this.shader.uSize, this.size);
+
+		// Lumiere 
+		this.shader.uLightPos = gl.getUniformLocation(this.shader, "uLightPos");
+		this.shader.uLightColor = gl.getUniformLocation(this.shader, "uLightColor");
+		gl.uniform3fv(this.shader.uLightPos, lightPos);
+		gl.uniform4fv(this.shader.uLightColor, [0.9, 0.95, 1.0, 1.0]);
+	}
 }
 
 // =====================================================
