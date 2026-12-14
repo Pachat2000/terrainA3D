@@ -796,37 +796,32 @@ class cloud {
 		this.loaded = -1;
 		this.shaderName = 'cloud'
 
-		this.density = 0.0;
-		this.alt = 10.0;
-		this.thickness = 10.0;
-		this.size = 5.0
+		this.density = 0.5;
+		this.alt = 5.0;
+		this.thickness = 5.0;
 
 		this.initAll();
 	}
 
 	initAll() {
-		const s = this.size;
-		const z0 = this.alt;
-		const z1 = this.alt + this.thickness;
-
 		var vertices = [
-			-s, -s, z0, 
-			 s, -s, z0,
-			 s,  s, z0,
-			-s,  s, z0, 
-			-s, -s, z1,
-			 s, -s, z1, 
-			 s,  s, z1, 
-			-s,  s, z1  
+			-this.thickness, -this.thickness, this.alt,
+			this.thickness, -this.thickness, this.alt,
+			this.thickness,  this.thickness, this.alt,
+			-this.thickness,  this.thickness, this.alt,
+			-this.thickness,  this.thickness, this.alt + this.thickness,
+			-this.thickness, -this.thickness, this.alt + this.thickness,
+			this.thickness, -this.thickness, this.alt + this.thickness,
+			this.thickness,  this.thickness, this.alt + this.thickness
 		];
 
 		var indices = [
 			0, 2, 1,  0, 3, 2,
-			4, 5, 6,  4, 6, 7,
-			0, 1, 5,  0, 5, 4,
-			2, 3, 7,  2, 7, 6, 
-			0, 4, 7,  0, 7, 3,
-			1, 2, 6,  1, 6, 5  
+			5, 6, 7,  5, 7, 4,
+			0, 1, 6,  0, 6, 5,
+			2, 3, 4,  2, 4, 7,
+			0, 5, 4,  0, 4, 3, 
+			1, 2, 7,  1, 7, 6  
 		];
 
 		this.vBuffer = gl.createBuffer();
@@ -883,6 +878,24 @@ class cloud {
 		this.shader.uLightColor = gl.getUniformLocation(this.shader, "uLightColor");
 		gl.uniform3fv(this.shader.uLightPos, lightPos);
 		gl.uniform4fv(this.shader.uLightColor, [0.9, 0.95, 1.0, 1.0]);
+	}
+
+	draw() {
+		if (this.shader && this.loaded == 4 && this.iBuffer) {
+			this.setShadersParams();
+
+			gl.enable(gl.BLEND);
+			gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+			gl.depthMask(false);
+			gl.cullFace(gl.FRONT);
+
+			gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+			gl.drawElements(gl.TRIANGLES, this.iBuffer.numItems, gl.UNSIGNED_SHORT, 0);
+
+			gl.cullFace(gl.BACK);
+			gl.depthMask(true);
+			gl.disable(gl.BLEND);
+		}
 	}
 }
 
