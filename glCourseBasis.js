@@ -535,8 +535,8 @@ class wave {
 	constructor(){
 		this.shaderName='wave';
 		this.loaded=-1;
-		this.lambda = [20.2, 5.7, 10.42, 20.0];
-		this.orientation = 	[0.35, 0.75, -0.20, -20.0];
+		this.lambda = [3.0];
+		this.orientation = 	[0.0];
 		this.delta_profil = 0.34;
 		this.ntiles = 1;
 		this.start_time = performance.now();
