@@ -799,31 +799,49 @@ class cloud {
 		this.density = 0.0;
 		this.alt = 10.0;
 		this.thickness = 10.0;
+		this.size = 5.0
+
+		this.initAll();
 	}
 
 	initAll() {
+		const s = this.size;
+		const z0 = this.alt;
+		const z1 = this.alt + this.thickness;
 
 		var vertices = [
-			0.0, 0.0, 0.0,
-			this.thickness, 0.0, 0.0,
-			this.thickness , this.alt, 0.0,
-			0.0, this.alt, 0.0,
-			0.0, this.alt, this.thickness,
-			0.0, 0.0, this.thickness,
-			this.thickness, 0.0, this.thickness,
-			this.thickness, this.alt, this.thickness,
+			-s, -s, z0, 
+			 s, -s, z0,
+			 s,  s, z0,
+			-s,  s, z0, 
+			-s, -s, z1,
+			 s, -s, z1, 
+			 s,  s, z1, 
+			-s,  s, z1  
+		];
+
+		var indices = [
+			0, 2, 1,  0, 3, 2,
+			4, 5, 6,  4, 6, 7,
+			0, 1, 5,  0, 5, 4,
+			2, 3, 7,  2, 7, 6, 
+			0, 4, 7,  0, 7, 3,
+			1, 2, 6,  1, 6, 5  
 		];
 
 		this.vBuffer = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
 		this.vBuffer.itemSize = 3;
-		this.vBuffer.numItems = 4;
+		this.vBuffer.numItems = 8;
+
+		this.iBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+		this.iBuffer.numItems = indices.length;
 
 		loadShaders(this);
 	}
-
-
 }
 
 // =====================================================
