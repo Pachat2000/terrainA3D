@@ -790,6 +790,42 @@ class wave {
 	}
 }
 
+class cloud {
+	constructor(){
+		this.shader = null;
+		this.loaded = -1;
+		this.shaderName = 'cloud'
+
+		this.density = 0.0;
+		this.alt = 10.0;
+		this.thickness = 10.0;
+	}
+
+	initAll() {
+
+		var vertices = [
+			0.0, 0.0, 0.0,
+			this.thickness, 0.0, 0.0,
+			this.thickness , this.alt, 0.0,
+			0.0, this.alt, 0.0,
+			0.0, this.alt, this.thickness,
+			0.0, 0.0, this.thickness,
+			this.thickness, 0.0, this.thickness,
+			this.thickness, this.alt, this.thickness,
+		];
+
+		this.vBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+		this.vBuffer.itemSize = 3;
+		this.vBuffer.numItems = 4;
+
+		loadShaders(this);
+	}
+
+
+}
+
 // =====================================================
 // FONCTIONS GENERALES, INITIALISATIONS
 // =====================================================
