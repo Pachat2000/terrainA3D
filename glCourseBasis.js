@@ -26,6 +26,7 @@ var isWaveDisplay = false;
 var selectedObj = null;
 var isWaterDisplay = false;
 var WAVE = null;
+var CLOUD = null;
 
 // =====================================================
 // OBJET 3D, lecture fichier obj
@@ -1034,6 +1035,7 @@ function webGLStart() {
 	OBJ1 = new objmesh('obj/bunny.obj');
 	//OBJ2 = new objmesh('porsche.obj');
 	WAVE = new wave();
+	CLOUD = new cloud();
 	afficherOndes();
 	
 	tick();
@@ -1049,6 +1051,8 @@ function drawScene() {
 	if(isWaterDisplay) RIVER.draw();
 	console.log("isWaveDisplay :", isWaveDisplay);
 	if(isWaveDisplay) WAVE.draw();
+	CLOUD.draw();
+
 }
 
 function afficherOndes() {
