@@ -14,6 +14,7 @@ uniform float uAlt;
 uniform float uThickness;
 
 
+
 void main(void) {
     vWorldPos = aVertexPosition;
     gl_Position = uPMatrix * uModelViewMatrix * vec4(aVertexPosition, 1.0);

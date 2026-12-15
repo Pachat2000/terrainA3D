@@ -9,33 +9,11 @@ uniform float uDensity;
 uniform float uAlt;
 uniform float uThickness;
 
+uniform highp sampler3D uCloudTex;
 
-float hash(float n)
-{
-    return fract(sin(n) * 43758.5453);
-}
-
-///
-/// Noise function
-///
-float noise(in vec3 x)
-{
-    vec3 p = floor(x);
-    vec3 f = fract(x);
-    
-    f = f * f * (3.0 - 2.0 * f);
-    
-    float n = p.x + p.y * 57.0 + 113.0 * p.z;
-    
-    float res = mix(mix(mix(hash(n +   0.0), hash(n +   1.0), f.x),
-                        mix(hash(n +  57.0), hash(n +  58.0), f.x), f.y),
-                    mix(mix(hash(n + 113.0), hash(n + 114.0), f.x),
-                        mix(hash(n + 170.0), hash(n + 171.0), f.x), f.y), f.z);
-    return res;
-}
 
 void main(void) {
-    // 1. Calculer l'origine (ro) et la direction (rd) du rayon
+    // Calculer l'origine (ro) et la direction (rd) du rayon
     vec3 ro = uInvModelViewMatrix[3].xyz;
 
     vec3 rd = normalize(vWorldPos - ro);
@@ -50,24 +28,42 @@ void main(void) {
     float tNear = max(tmin.x, max(tmin.y, tmin.z));
     tNear = max(tNear, 0.0);
     float tFar = min(tmax.x, min(tmax.y, tmax.z));
-    vec3 ptNear = ro + tNear * rd;
-    vec3 ptFar = ro + tFar * rd;
-    if(tNear >= tFar) discard;
+    if(tNear > tFar) discard;
+
     vec3 c = vec3(0.0, 0.0, 0.0);
-    int steps = 1; // pour plutard
+    int steps = 64; // pour plutard
+    // limière de départ
     float T = 1.0;
+    // divise la distance traversée dans la boîte
     float delta = (tFar - tNear)/float(steps);
+    // la lumière qui passe
     float DELTA_T = exp(-uDensity* delta);
+    // lumière retenue
     float opacite = 1.0 - DELTA_T;
+    // démarre au milieu du premier pas
+    // distance courante    
+    float t = tNear + 0.5 * delta;
     // rajouter t float t = tNear + 0.5 * dt; l'add dans la boucle avec delta 
     // un autre truc a rajouter dans la boucle une pos 
     for (int i = 0; i < steps; i++) {
-        // on calcule la lumière 
-        c += T * opacite * vec3(0.95);
-        // on remet  jours la lumière 
-        T *= DELTA_T;
-        if (T < 0.01) break;
+        // Tout point le long de ton rayon s'écrit en fonction d'une distance t depuis la caméra
+        vec3 pos = ro + t * rd;
+        vec3 uvw = (pos - boxMin) / (boxMax - boxMin);
+
+        float density = texture(uCloudTex, uvw).r * uDensity;
+        if(density > 0.001){
+            DELTA_T = exp(-density* delta);
+            opacite = 1.0 - DELTA_T;
+
+            c += T * opacite * vec3(0.95); 
+            // on remet  jours la lumière 
+            T *= DELTA_T;
+            if (T < 0.01) break;
+        }
+
+        t += delta;
     }
     float alphaFinal = 1.0 - T;
-    fragColor = vec4(c / max(alphaFinal, 0.0001), alphaFinal);
+    if (alphaFinal < 0.001) discard;
+    fragColor = vec4(c / alphaFinal, alphaFinal);
 }

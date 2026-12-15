@@ -801,7 +801,149 @@ class cloud {
 		this.alt = 5.0;
 		this.thickness = 5.0;
 
+		this.spheres = [
+			[0.50, 0.50, 0.45, 0.32], 
+			[0.35, 0.48, 0.42, 0.22], 
+			[0.65, 0.52, 0.44, 0.24],
+			[0.50, 0.50, 0.62, 0.22]  
+		];
+
+		this.cloudTex = this.createCloudTexture3D(64);
 		this.initAll();
+	}
+
+	fract(x) {
+		return x - Math.floor(x);
+	}
+
+	mix(a, b, t) {
+		return a + (b - a) * t;
+	}
+
+	smoothstep(edge0, edge1, x) {
+		const t = Math.max(0.0, Math.min(1.0, (x - edge0) / (edge1 - edge0)));
+		return t * t * (3.0 - 2.0 * t);
+	}
+
+	hash(n) {
+		return this.fract(Math.sin(n) * 43758.5453);
+	}
+
+	// Bruit 3D identique à celui de cloud.fs
+	noise3D(x, y, z) {
+		const px = Math.floor(x);
+		const py = Math.floor(y);
+		const pz = Math.floor(z);
+
+		let fx = this.fract(x);
+		let fy = this.fract(y);
+		let fz = this.fract(z);
+
+		fx = fx * fx * (3.0 - 2.0 * fx);
+		fy = fy * fy * (3.0 - 2.0 * fy);
+		fz = fz * fz * (3.0 - 2.0 * fz);
+
+		const n = px + py * 57.0 + 113.0 * pz;
+
+		const c000 = this.hash(n + 0.0);
+		const c100 = this.hash(n + 1.0);
+		const c010 = this.hash(n + 57.0);
+		const c110 = this.hash(n + 58.0);
+		const c001 = this.hash(n + 113.0);
+		const c101 = this.hash(n + 114.0);
+		const c011 = this.hash(n + 170.0);
+		const c111 = this.hash(n + 171.0);
+
+		const x00 = this.mix(c000, c100, fx);
+		const x10 = this.mix(c010, c110, fx);
+		const x01 = this.mix(c001, c101, fx);
+		const x11 = this.mix(c011, c111, fx);
+
+		const y0 = this.mix(x00, x10, fy);
+		const y1 = this.mix(x01, x11, fy);
+
+		return this.mix(y0, y1, fz);
+	}
+
+	fbm3D(x, y, z) {
+		let val = 0.0;
+		let amp = 0.5;
+		let freq = 4.0;
+		for (let i = 0; i < 4; i++) {
+			val += amp * this.noise3D(x * freq, y * freq, z * freq);
+			freq *= 2.0;
+			amp *= 0.5;
+		}
+		return val;
+	}
+
+	densitySphere(u, v, w) {
+		let d = 0.0;
+		for (let i = 0; i < this.spheres.length; i++) {
+			const s = this.spheres[i];
+			const dx = u - s[0];
+			const dy = v - s[1];
+			const dz = w - s[2];
+			const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+			d = Math.max(d, this.smoothstep(s[3], s[3] * 0.4, dist));
+		}
+		return d;
+	}
+
+	computeVoxelDensity(u, v, w) {
+		const baseShape = this.densitySphere(u, v, w);
+		if (baseShape <= 0.0) return 0.0;
+
+		const n = this.fbm3D(u, v, w);
+		return Math.max(0.0, Math.min(1.0, baseShape - (1.0 - n) * 0.45));
+	}
+
+	createCloudTexture3D(size = 64) {
+		const data = new Uint8Array(size * size * size);
+
+		for (let z = 0; z < size; z++) {
+			for (let y = 0; y < size; y++) {
+				for (let x = 0; x < size; x++) {
+					// Coordonnées normalis
+					const u = x / (size - 1);
+					const v = y / (size - 1);
+					const w = z / (size - 1);
+
+					// Calcul de la densi
+					const d = this.computeVoxelDensity(u, v, w);
+
+					// Stockage lin
+					const idx = x + y * size + z * size * size;
+					data[idx] = Math.max(0, Math.min(255, Math.floor(d * 255)));
+				}
+			}
+		}
+
+		const tex = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_3D, tex);
+		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+		// Envoi du volume 3D 
+		gl.texImage3D(
+			gl.TEXTURE_3D,
+			0,               
+			gl.R8,            
+			size, size, size, 
+			0,                
+			gl.RED,           
+			gl.UNSIGNED_BYTE, 
+			data
+		);
+
+		gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+
+		gl.bindTexture(gl.TEXTURE_3D, null);
+		return tex;
 	}
 
 	initAll() {
@@ -879,6 +1021,12 @@ class cloud {
 		this.shader.uLightColor = gl.getUniformLocation(this.shader, "uLightColor");
 		gl.uniform3fv(this.shader.uLightPos, lightPos);
 		gl.uniform4fv(this.shader.uLightColor, [0.9, 0.95, 1.0, 1.0]);
+
+		//text3D
+		this.shader.uCloudTex = gl.getUniformLocation(this.shader, "uCloudTex");
+		gl.activeTexture(gl.TEXTURE0);
+		gl.bindTexture(gl.TEXTURE_3D, this.cloudTex);
+		gl.uniform1i(this.shader.uCloudTex, 0);
 	}
 
 	draw() {
