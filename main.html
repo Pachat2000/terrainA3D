@@ -1,211 +1,207 @@
 <html>
 
 <head>
-	<title>WebGL - Canvas test</title>
-	<meta http-equiv="content-type" content="text/html; charset=ISO-8859-1">
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-	<script type="text/javascript" src="glMatrix.js"></script>
-	<script type="text/javascript" src="callbacks.js"></script>
-	<script type="text/javascript" src="glCourseBasis.js"></script>
-	<script type="text/javascript" src="objLoader.js"></script>
-
+  <title>WebGL - Canvas test</title>
+  <meta http-equiv="content-type" content="text/html; charset=ISO-8859-1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script type="text/javascript" src="glMatrix.js"></script>
+  <script type="text/javascript" src="callbacks.js"></script>
+  <script type="text/javascript" src="glCourseBasis.js"></script>
+  <script type="text/javascript" src="objLoader.js"></script>
 </head>
 
-<body class="bg-dark text-light p-4" onload="webGLStart();">
+<body class="bg-dark text-light p-3" onload="webGLStart();">
   <div class="container-fluid">
-    <div class="row g-4 align-items-start">
-	  <div class="alert alert-info py-1 px-2 small mt-2 mb-0">
-		Astuce : Maintenez <strong>Shift + Clic glissé</strong> sur le canvas pour déplacer le soleil.
-	  </div>
+    <div class="row g-3 align-items-start">
+
+      <!-- COLONNE GAUCHE : CANVAS + ASTUCE -->
       <div class="col-auto">
-        <div class="card shadow-lg bg-black border-secondary p-1">
+        <div class="card shadow-lg bg-black border-secondary p-1 mb-2">
           <canvas id="WebGL-test" class="rounded" width="800" height="600"></canvas>
         </div>
+        <div class="alert alert-info py-1 px-2 small mb-0">
+          Astuce : Maintenez <strong>Shift + Clic glissé</strong> sur le canvas pour déplacer le soleil.
+        </div>
       </div>
-	  <div class="col">
-		<div class="row">
 
-		<!-- PARAMETRE TERRAIN -->
+      <!-- COLONNE DROITE : PANNEAUX DE PARAMÈTRES -->
+      <div class="col">
+        <div class="row g-3">
 
-		<div class="col-6">
-        <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light mb-2">
-          <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres du Terrain</h5>
+          <!-- SOUS-COLONNE 1 : TERRAIN + OBJ -->
+          <div class="col-6 d-flex flex-column gap-3">
 
-          <div class="mb-3">
-            <label class="form-label text-secondary fw-semibold small text-uppercase">Affichage</label>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" role="switch" id="landDisplay">
-              <label class="form-check-label" for="textureActivation">Afficher</label>
+            <!-- PARAMETRE TERRAIN -->
+            <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+              <h6 class="card-title pb-2 border-bottom border-secondary mb-2">Paramètres du Terrain</h6>
+
+              <div class="mb-2">
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" role="switch" id="landDisplay">
+                  <label class="form-check-label" for="landDisplay">Afficher</label>
+                </div>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" role="switch" id="wireframeSwitch">
+                  <label class="form-check-label" for="wireframeSwitch">Fil de fer</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="textureActivation">
+                  <label class="form-check-label" for="textureActivation">Texture active</label>
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label for="terrainSelect" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Height Map</label>
+                <select id="terrainSelect" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="heightmap/texture1.png">Cailloux</option>
+                  <option value="heightmap/texture2.png" selected>Montagnes</option>
+                  <option value="heightmap/texture3.png">Volcan</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="textureSelect" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Texture</label>
+                <select id="textureSelect" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="texture/snow.jpg" selected>Neige</option>
+                  <option value="texture/stone.png">Pierre</option>
+                </select>
+              </div>
             </div>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" role="switch" id="wireframeSwitch">
-              <label class="form-check-label" for="wireframeSwitch">Fil de fer</label>
+
+            <!-- PARAMETRE RIVIERE (conservé en commentaire comme dans l'original)
+            <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+              <h6 class="card-title pb-2 border-bottom border-secondary mb-2">Paramètres de la Rivière</h6>
+
+              <div class="mb-2">
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" role="switch" id="waterDisplay">
+                  <label class="form-check-label" for="waterDisplay">Afficher</label>
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label for="waterTextureSelect" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Texture Eau</label>
+                <select id="waterTextureSelect" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="river.jpg" selected>Rivière</option>
+                  <option value="ocean.jpg">Océan</option>
+                  <option value="sea.jpg">Mer</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="waterBumMapSelect" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Bum Map Eau</label>
+                <select id="waterBumMapSelect" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="river_normal.jpg" selected>Rivière</option>
+                  <option value="ocean_normal.jpg">Océan</option>
+                  <option value="sea_normal.jpg">Mer</option>
+                </select>
+              </div>
             </div>
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" role="switch" id="textureActivation">
-              <label class="form-check-label" for="textureActivation">Texture active</label>
+            -->
+
+            <!-- PARAMETRE OBJ -->
+            <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+              <h6 class="card-title pb-2 border-bottom border-secondary mb-2">Paramètres des .obj</h6>
+
+              <div class="mb-2">
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="objDisplay">
+                  <label class="form-check-label" for="objDisplay">Afficher</label>
+                </div>
+              </div>
+
+              <div>
+                <label for="objSelect" class="form-label text-secondary fw-semibold small text-uppercase mb-1">OBJ</label>
+                <select id="objSelect" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="bunny.obj" selected>Lapin</option>
+                  <option value="sphere.obj">Sphere</option>
+                  <option value="porsche.obj">Porsche</option>
+                  <option value="mustang.obj">Mustang</option>
+                </select>
+              </div>
             </div>
+
           </div>
 
-          <div class="mb-3">
-            <label for="terrainSelect" class="form-label text-secondary fw-semibold small text-uppercase">Height Map</label>
-            <select id="terrainSelect" class="form-select bg-dark text-light border-secondary">
-              <option value="heightmap/texture1.png">Cailloux</option>
-              <option value="heightmap/texture2.png" selected>Montagnes</option>
-              <option value="heightmap/texture3.png">Volcan</option>
-            </select>
+          <!-- SOUS-COLONNE 2 : VAGUES + NUAGES -->
+          <div class="col-6 d-flex flex-column gap-3">
 
-          <div class="mb-2">
-            <label for="textureSelect" class="form-label text-secondary fw-semibold small text-uppercase">Texture</label>
-            <select id="textureSelect" class="form-select bg-dark text-light border-secondary">
-              <option value="texture/snow.jpg" selected>Neige</option>
-              <option value="texture/stone.png">Pierre</option>
-            </select>
+            <!-- PARAMETRE WAVE -->
+            <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+              <h6 class="card-title pb-2 border-bottom border-secondary mb-2">Paramètres des vagues</h6>
+
+              <div class="mb-2">
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="waveDisplay">
+                  <label class="form-check-label" for="waveDisplay">Afficher</label>
+                </div>
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label for="nTiles" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Nb tuiles</label>
+                  <input type="number" id="nTiles" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
+                </div>
+                <div class="col-6">
+                  <label for="deltaProfil" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Profil</label>
+                  <input type="number" id="deltaProfil" class="form-control form-control-sm bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label for="waveDebug" class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage Cartes (Debug)</label>
+                <select id="waveDebug" class="form-select form-select-sm bg-dark text-light border-secondary">
+                  <option value="0" selected>Affichage par défaut</option>
+                  <option value="1">Carte de déplacement</option>
+                  <option value="2">Carte de normales</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Ondes (Lambda / Orientation)</label>
+                <div class="input-group input-group-sm mb-2">
+                  <input type="number" id="lambdaInput" class="form-control bg-dark text-light border-secondary" placeholder="Lambda (λ)" step="0.1" min="0.1">
+                  <input type="number" id="orientationInput" class="form-control bg-dark text-light border-secondary" placeholder="Angle (°)" step="1">
+                  <button class="btn btn-outline-light" type="button" id="addWaveBtn">+</button>
+                </div>
+                <ul id="wavesList" class="list-group list-group-flush border border-secondary rounded small">
+                  <!-- Généré en JS -->
+                </ul>
+              </div>
+            </div>
+
+            <!-- PARAMETRE NUAGE -->
+            <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
+              <h6 class="card-title pb-2 border-bottom border-secondary mb-2">Paramètres des nuages</h6>
+
+              <div class="mb-2">
+                <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="cloudDisplay">
+                  <label class="form-check-label" for="cloudDisplay">Afficher</label>
+                </div>
+              </div>
+
+              <div>
+                <label for="densityASlider" class="form-label text-secondary fw-semibold small text-uppercase d-flex justify-content-between mb-1">
+                  <span>Densité (DensityA)</span>
+                  <span id="densityAValue" class="text-light">1.0</span>
+                </label>
+                <input type="range" class="form-range" id="densityASlider" min="0.5" max="10" step="0.1" value="1">
+              </div>
+            </div>
+
           </div>
 
         </div>
       </div>
 
     </div>
-
-	<!-- PARAMETRE RIVIERE 
-
-  // TODO : VOIR PLUS TARD SI BESOIN DE LE REAFFICHER
-
-	<div class="col-6">
-        <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
-          <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres de la Rivière</h5>
-
-          <div class="mb-3">
-            <label class="form-label text-secondary fw-semibold small text-uppercase">Affichage</label>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" role="switch" id="waterDisplay">
-              <label class="form-check-label" for="textureActivation">Afficher</label>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="waterTextureSelect" class="form-label text-secondary fw-semibold small text-uppercase">Texture Eau</label>
-            <select id="waterTextureSelect" class="form-select bg-dark text-light border-secondary">
-              <option value="river.jpg" selected>Rivière</option>
-              <option value="ocean.jpg">Océan</option>
-              <option value="sea.jpg">Mer</option>
-            </select>
-          </div>
-
-          <div class="mb-2">
-            <label for="waterBumMapSelect" class="form-label text-secondary fw-semibold small text-uppercase">Bum Map Eau</label>
-            <select id="waterBumMapSelect" class="form-select bg-dark text-light border-secondary">
-              <option value="river_normal.jpg" selected>Rivière</option>
-              <option value="ocean_normal.jpg">Océan</option>
-              <option value="sea_normal.jpg">Mer</option>
-            </select>
-          </div>
-
-        </div>
-      </div>
-      -->
-
-    <!-- PARAMETRE WAVE TODO : mettre a jour avec les bons param -->
-
-    <div class="col-6">
-        <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
-          <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres des vagues</h5>
-
-          <div class="mb-3">
-            <label class="form-label text-secondary fw-semibold small text-uppercase">Affichage</label>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" role="switch" id="waveDisplay">
-              <label class="form-check-label" for="waveActivation">Afficher</label>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="nTiles" class="form-label text-secondary fw-semibold small text-uppercase">Nombre de tuiles</label>
-            <input type="number" id="nTiles" class="form-control bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
-          </div>
-
-          <div class="mb-3">
-            <label for="deltaProfil" class="form-label text-secondary fw-semibold small text-uppercase">Profil</label>
-            <input type="number" id="deltaProfil" class="form-control bg-dark text-light border-secondary" value="0.5" step="0.1" min="0" max="10">
-          </div>
-
-          <div class="mb-3">
-            <label for="waveDebug" class="form-label text-secondary fw-semibold small text-uppercase">Affichage Cartes (Debug)</label>
-            <select id="waveDebug" class="form-select bg-dark text-light border-secondary">
-              <option value="0" selected>Affichage par défaut</option>
-              <option value="1">Carte de déplacement</option>
-              <option value="2">Carte de normales</option>
-            </select>
-          </div>
-
-          <!-- TEST TODO : modifier id et nom du label -->
-          <div class="mb-3">
-            <label class="form-label text-secondary fw-semibold small text-uppercase">Ondes (Lambda / Orientation)</label>
-
-            <!-- Double input côte à côte + bouton d'ajout -->
-            <div class="input-group mb-2">
-              <input type="number" id="lambdaInput" class="form-control bg-dark text-light border-secondary" placeholder="Lambda (λ)" step="0.1" min="0.1">
-              <input type="number" id="orientationInput" class="form-control bg-dark text-light border-secondary" placeholder="Angle (°)" step="1">
-              <button class="btn btn-outline-light" type="button" id="addWaveBtn">+</button>
-            </div>
-
-            <!-- Liste des tuples actifs -->
-            <ul id="wavesList" class="list-group list-group-flush border border-secondary rounded">
-              <!-- Généré en JS -->
-            </ul>
-          </div>
-
-      </div>
-    </div>
-
-    <!-- PARAMETRE OBJ -->
-
-	  <div class="col-6">
-        <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
-          <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres des .obj</h5>
-
-          <div class="mb-3">
-            <label class="form-label text-secondary fw-semibold small text-uppercase">Affichage</label>
-            <div class="form-check form-switch mb-2">
-              <input class="form-check-input" type="checkbox" role="switch" id="objDisplay">
-              <label class="form-check-label" for="objActivation">Afficher</label>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="objSelect" class="form-label text-secondary fw-semibold small text-uppercase">OBJ</label>
-            <select id="objSelect" class="form-select bg-dark text-light border-secondary">
-              <option value="bunny.obj" selected >Lapin</option>
-              <option value="sphere.obj">Sphere</option>
-			  <option value="porsche.obj">Porshe</option>
-			  <option value="mustang.obj">Mustang</option>
-            </select>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- PARAMETRE NUAGE -->
-    <div class="col-6">
-      <div class="card bg-secondary bg-opacity-25 border-secondary shadow p-3 text-light">
-        <h5 class="card-title pb-2 border-bottom border-secondary mb-3">Paramètres des nuages</h5>
-
-        <div class="mb-3">
-          <label for="densityASlider" class="form-label text-secondary fw-semibold small text-uppercase d-flex justify-content-between">
-            <span>Densité (DensityA)</span>
-            <span id="densityAValue" class="text-light">1.0</span>
-          </label>
-          <input type="range" class="form-range" id="densityASlider" min="0.5" max="10" step="0.1" value="1">
-        </div>
-      </div>
-    </div>
-
-    </div>
-		</div>
-		</div>
   </div>
 </body>
-
 
 </html>

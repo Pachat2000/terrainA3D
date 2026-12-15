@@ -24,6 +24,7 @@ var isTextured = false;
 var isLandDisplay = false;
 var isObjDisplay = false;
 var isWaveDisplay = false;
+var isCloudDisplay = false;
 var selectedObj = null;
 var isWaterDisplay = false;
 var WAVE = null;
@@ -1223,7 +1224,7 @@ function drawScene() {
 	if(isWaterDisplay) RIVER.draw();
 	console.log("isWaveDisplay :", isWaveDisplay);
 	if(isWaveDisplay) WAVE.draw();
-	CLOUD.draw();
+	if(isCloudDisplay) CLOUD.draw();
 
 }
 
@@ -1403,6 +1404,14 @@ document.addEventListener("DOMContentLoaded", () => {
 		afficherOndes();
 	}
 	});
+
+	var toggleText = document.getElementById("cloudDisplay");
+	if(toggleText) {
+		isCloudDisplay = toggleText.checked;
+		toggleText.addEventListener("change", (e) => {
+			isCloudDisplay = e.target.checked;
+		});
+	}
 })
 
 
