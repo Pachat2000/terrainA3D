@@ -43,6 +43,7 @@ void main(void) {
     float DELTA_T;
     // lumière retenue
     float opacite;
+    float alpha = 0.0;
     // démarre au milieu du premier pas
     // distance courante    
     float t = tNear + 0.5 * delta;
@@ -53,21 +54,25 @@ void main(void) {
         vec3 pos = ro + t * rd;
         // normalisation de coordonnée
         vec3 uvw = (pos - boxMin) / (boxMax - boxMin);
-
         float density = texture(uCloudTex, uvw).r * uDensityA;
+
         if(density > 0.001){
+            // opa local
             DELTA_T = exp(-density* delta);
             opacite = 1.0 - DELTA_T;
 
-            c += T * opacite * vec3(0.95); 
-            // on remet  jours la lumière 
-            T *= DELTA_T;
-            if (T < 0.01) break;
+            // accumulation de la couleur
+            c += (1.0 - alpha) * opacite * vec3(0.95); 
+            // on remet  jours l'opasité cumulé 
+            alpha += (1.0 - alpha) * opacite;
+
+            // on à déjjà le max d'oppacité 
+            if (alpha > 0.99) break;
         }
 
         t += delta;
     }
-    float alphaFinal = 1.0 - T;
-    if (alphaFinal < 0.01) discard;
-    fragColor = vec4(c / alphaFinal, alphaFinal);
+    if (alpha < 0.01) discard;
+    // on évite une seconde multiplication de webgl
+    fragColor = vec4(c / alpha, alpha);
 }
