@@ -8,7 +8,7 @@ uniform mat4 uInvModelViewMatrix;
 uniform float uDensity;
 uniform float uAlt;
 uniform float uThickness;
-
+uniform float uDensityA;
 uniform highp sampler3D uCloudTex;
 
 
@@ -21,8 +21,11 @@ void main(void) {
     vec3 boxMin = vec3(-uThickness, -uThickness, uAlt);
     vec3 boxMax = vec3(uThickness, uThickness, uThickness + uAlt);
 
+    // les deux points qui rentre et sort du notre rayon depuis la caméra, 
+    // on sait pas qui est le plus petit par conte
     vec3 t0 = (boxMin - ro) / rd;
     vec3 t1 = (boxMax - ro) / rd;
+
     vec3 tmin = min(t0, t1);
     vec3 tmax = max(t0, t1);
     float tNear = max(tmin.x, max(tmin.y, tmin.z));
@@ -31,15 +34,15 @@ void main(void) {
     if(tNear > tFar) discard;
 
     vec3 c = vec3(0.0, 0.0, 0.0);
-    int steps = 64; // pour plutard
+    int steps = 128; // pour plutard
     // limière de départ
     float T = 1.0;
     // divise la distance traversée dans la boîte
     float delta = (tFar - tNear)/float(steps);
     // la lumière qui passe
-    float DELTA_T = exp(-uDensity* delta);
+    float DELTA_T;
     // lumière retenue
-    float opacite = 1.0 - DELTA_T;
+    float opacite;
     // démarre au milieu du premier pas
     // distance courante    
     float t = tNear + 0.5 * delta;
@@ -48,9 +51,10 @@ void main(void) {
     for (int i = 0; i < steps; i++) {
         // Tout point le long de ton rayon s'écrit en fonction d'une distance t depuis la caméra
         vec3 pos = ro + t * rd;
+        // normalisation de coordonnée
         vec3 uvw = (pos - boxMin) / (boxMax - boxMin);
 
-        float density = texture(uCloudTex, uvw).r * uDensity;
+        float density = texture(uCloudTex, uvw).r * uDensityA;
         if(density > 0.001){
             DELTA_T = exp(-density* delta);
             opacite = 1.0 - DELTA_T;
@@ -64,6 +68,6 @@ void main(void) {
         t += delta;
     }
     float alphaFinal = 1.0 - T;
-    if (alphaFinal < 0.001) discard;
+    if (alphaFinal < 0.01) discard;
     fragColor = vec4(c / alphaFinal, alphaFinal);
 }

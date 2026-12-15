@@ -9,6 +9,7 @@ var pMatrix = mat4.create();
 var rotMatrix = mat4.create();
 var distCENTER;
 var lightPos = [0.0, 4.0, -3.0];
+var DensityA = 1;
 // =====================================================
 
 var OBJ1 = null;
@@ -797,18 +798,32 @@ class cloud {
 		this.loaded = -1;
 		this.shaderName = 'cloud'
 
-		this.density = 0.5;
+		this.density = 1.0;
 		this.alt = 5.0;
 		this.thickness = 5.0;
 
+		// coord x, y, x, r (rayon), d (densité)
 		this.spheres = [
-			[0.50, 0.50, 0.45, 0.32], 
-			[0.35, 0.48, 0.42, 0.22], 
-			[0.65, 0.52, 0.44, 0.24],
-			[0.50, 0.50, 0.62, 0.22]  
+			[0.50, 0.50, 0.45, 0.28, 0.85],
+			[0.36, 0.48, 0.42, 0.19, 0.65],
+			[0.64, 0.52, 0.44, 0.20, 0.65],
+			[0.50, 0.50, 0.60, 0.19, 0.70],
+
+			[0.22, 0.24, 0.45, 0.17, 0.75],
+			[0.14, 0.26, 0.42, 0.11, 0.55],
+			[0.28, 0.20, 0.51, 0.13, 0.60],
+
+			[0.76, 0.74, 0.52, 0.18, 0.75],
+			[0.83, 0.68, 0.48, 0.12, 0.55],
+			[0.70, 0.80, 0.57, 0.13, 0.60],
+
+			[0.24, 0.78, 0.35, 0.15, 0.60],
+			[0.31, 0.74, 0.38, 0.11, 0.45],
+			[0.78, 0.22, 0.65, 0.14, 0.55],
+			[0.71, 0.26, 0.61, 0.11, 0.45]
 		];
 
-		this.cloudTex = this.createCloudTexture3D(64);
+		this.cloudTex = this.createCloudTexture3D(124);
 		this.initAll();
 	}
 
@@ -885,8 +900,14 @@ class cloud {
 			const dy = v - s[1];
 			const dz = w - s[2];
 			const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			const r = s[3];
+			const dSphere = s[4];
 
-			d = Math.max(d, this.smoothstep(s[3], s[3] * 0.4, dist));
+			//const dSphere = this.smoothstep(s[3], s[3] * 0.4, dist) * s[4];
+			if(dist < r){
+				const ds = Math.exp((-(dist*dist))/ (r*r)) * dSphere;
+				d += ds;
+			}
 		}
 		return d;
 	}
@@ -894,9 +915,10 @@ class cloud {
 	computeVoxelDensity(u, v, w) {
 		const baseShape = this.densitySphere(u, v, w);
 		if (baseShape <= 0.0) return 0.0;
-
 		const n = this.fbm3D(u, v, w);
-		return Math.max(0.0, Math.min(1.0, baseShape - (1.0 - n) * 0.45));
+		const perlinContrast = this.smoothstep(0.25, 0.75, n);
+		const d = baseShape * perlinContrast;
+		return d;
 	}
 
 	createCloudTexture3D(size = 64) {
@@ -1007,11 +1029,13 @@ class cloud {
 
 		// Param de la boite nuageuse
 		this.shader.uDensity = gl.getUniformLocation(this.shader, "uDensity");
+		this.shader.uDensityA = gl.getUniformLocation(this.shader, "uDensityA");
 		this.shader.uAlt = gl.getUniformLocation(this.shader, "uAlt");
 		this.shader.uThickness = gl.getUniformLocation(this.shader, "uThickness");
 		this.shader.uSize = gl.getUniformLocation(this.shader, "uSize");
 
 		gl.uniform1f(this.shader.uDensity, this.density);
+		gl.uniform1f(this.shader.uDensityA, DensityA);
 		gl.uniform1f(this.shader.uAlt, this.alt);
 		gl.uniform1f(this.shader.uThickness, this.thickness);
 		gl.uniform1f(this.shader.uSize, this.size);
@@ -1282,6 +1306,18 @@ document.addEventListener("DOMContentLoaded", () => {
 		if (!OBJ1) return;
 		OBJ1 = new objmesh('obj/'+ e.target.value);
 	});
+	const densityASlider = document.getElementById("densityASlider");
+	const densityAValue = document.getElementById("densityAValue");
+
+	if (densityASlider) {
+		DensityA = parseFloat(densityASlider.value);
+		densityASlider.addEventListener("input", (e) => {
+			DensityA = parseFloat(e.target.value);
+			if (densityAValue) {
+				densityAValue.textContent = DensityA.toFixed(1);
+			}
+		});
+	}
 
 	/* REMETTRE AVEC AFFICHAGE RIVIERE
 	var toggleText = document.getElementById("waterDisplay");
