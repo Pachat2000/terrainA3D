@@ -351,10 +351,8 @@ void main(void)
 	if(DEBUG == 1){
 
         vec3 disp = waveCalculate(vWorldPos, uT);
-        // Encodage RGB centré sur 0.5 : R = Δx, G = Δy, B = Δz (gris = aucun déplacement)
-        // Avec lambda = 3.0 et delta_profil = 0.34, disp vaut environ ±0.16
-        float debugScale = 2.5;
-        fragColor = vec4(clamp(disp * debugScale + 0.5, 0.0, 1.0), 1.0);
+        float h = clamp(disp.z * 0.5 + 0.5, 0.0, 1.0);
+        fragColor = vec4(vec3(h), 1.0);
         return;
 	}
     if (DEBUG == 2) {
