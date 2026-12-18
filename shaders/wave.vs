@@ -4,6 +4,12 @@ precision highp int;
 const float PI = 3.14159265359;
 #define MAX_WAVES 8
 
+uniform bool uEnableReflection;
+uniform float uReflectionStrength;
+uniform bool uClipToBar;
+uniform vec2 uBarA;
+uniform vec2 uBarB;
+
 // Matrices
 uniform mat4 uMVMatrix;
 uniform mat4 uPMatrix;
@@ -108,7 +114,7 @@ void hexGrid(vec2 uv, float gridScale, out vec2 u1, out vec2 u2, out vec2 u3, ou
 }
 
 
-vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lambda, float seed) {
+vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lambda, float seed, float deltaFactor) {
     float gridScale = uNtiles / (2.0 * lambda);
 
     vec2 u1, u2, u3;
@@ -134,7 +140,7 @@ vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lamb
         G += wi * sampleE;
     }
 
-    return uDeltaProfil * G;
+    return (uDeltaProfil * deltaFactor) * G;
 }
 
 float getDelta(vec2 G){
@@ -157,21 +163,73 @@ vec3 getDisplacement(vec2 profile, float frequency, float orientation) {
     return vec3(dir * profile.x, profile.y) * scale;
 }
 
-vec3 getO(vec2 u, float t, float frequency, float orientation, float velocity, float lambda, float seed) {
-    vec2 G = getG(u, frequency, orientation, velocity, lambda, seed);
+vec3 getO(vec2 u, float t, float frequency, float orientation, float velocity, float lambda, float seed, float deltaFactor) {
+    vec2 G = getG(u, frequency, orientation, velocity, lambda, seed, deltaFactor);
     vec2 profile = getH(getPhi(G), getDelta(G));
     return getDisplacement(profile, frequency, orientation);
 }
 
+float getReflectionMask(vec2 u, vec2 r, vec2 barA, vec2 barB, vec2 n) {
+    // Distance signée à la droite de la barre (> 0 côté eau)
+    float dist = dot(u - barA, n);
+    float sideMask = smoothstep(-0.05, 0.05, dist);
+
+    // Masquage optionnel aux extrémités du segment [barA, barB]
+    if (uClipToBar) {
+        vec2 barVec = barB - barA;
+        float barLen = length(barVec);
+        vec2 barDir = barVec / max(barLen, 1e-6);
+
+        float rDotN = dot(r, n);
+        if (rDotN <= 1e-4) return 0.0;
+
+        // Remonte le rayon réfléchi (-r) jusqu'à l'obstacle
+        float s = max(dist, 0.0) / rDotN;
+        vec2 hit = u - s * r;
+        float t = dot(hit - barA, barDir);
+
+        float feather = 0.35;
+        float segMask = smoothstep(-feather, feather, t)
+                      * (1.0 - smoothstep(barLen - feather, barLen + feather, t));
+        return sideMask * segMask;
+    }
+
+    return sideMask;
+}
+
 vec3 waveCalculate(vec2 u, float t) {
     vec3 disp = vec3(0.0);
+
+    vec2 barDir = normalize(uBarB - uBarA);
+    // Normale pointant vers l'eau : pour A=(-5, 4.6) et B=(5, 4.6), n = (0, -1)
+    vec2 n = vec2(barDir.y, -barDir.x);
+
     for (int i = 0; i < MAX_WAVES; i++) {
         if (i >= uNumWaves) break;
         float lambda = uLambda[i];
         float orientation = radians(uOrientation[i]);
         float frequency = 1.0 / lambda;
         float velocity = sqrt((lambda * 9.81) / (2.0 * PI));
-        disp += getO(u, t, frequency, orientation, velocity, lambda, float(i));
+
+        // 1. Onde incidente
+        disp += getO(u, t, frequency, orientation, velocity, lambda, float(i), 1.0);
+
+        // 2. Onde réfléchie
+        if (uEnableReflection) {
+            vec2 d = vec2(cos(orientation), sin(orientation));
+            float dDotN = dot(d, n);
+
+            if (dDotN < -1e-4) {
+                vec2 r = reflect(d, n);
+                float reflOrientation = atan(r.y, r.x);
+                float angleFade = smoothstep(0.0, 0.15, -dDotN);
+                float mask = getReflectionMask(u, r, uBarA, uBarB, n);
+                float deltaFactor = uReflectionStrength * angleFade * mask;
+
+                // seed décalé (+100.0) pour décorréler les tuiles de l'onde incidente
+                disp += getO(u, t, frequency, reflOrientation, velocity, lambda, float(i) + 100.0, deltaFactor);
+            }
+        }
     }
     return disp;
 }

@@ -29,6 +29,8 @@ var selectedObj = null;
 var isWaterDisplay = false;
 var WAVE = null;
 var CLOUD = null;
+var isObstacleDisplay = true;
+var OBSTACLE = null;
 
 // =====================================================
 // OBJET 3D, lecture fichier obj
@@ -532,6 +534,117 @@ class river {
 	}
 }
 
+class obstacle {
+	constructor(xMin = -5.0, xMax = 5.0, yMin = 4.6, yMax = 5.2, zMin = -0.5, zMax = 1.0) {
+		this.shaderName = 'obstacle';
+		this.loaded = -1;
+		this.shader = null;
+		this.color = [0.55, 0.55, 0.55, 1.0];
+
+		this.xMin = xMin;
+		this.xMax = xMax;
+		this.yMin = yMin;
+		this.yMax = yMax;
+		this.zMin = zMin;
+		this.zMax = zMax;
+
+		this.initAll();
+	}
+
+	initAll() {
+		const x0 = this.xMin, x1 = this.xMax;
+		const y0 = this.yMin, y1 = this.yMax;
+		const z0 = this.zMin, z1 = this.zMax;
+
+		const vertices = [
+			x0, y0, z0,   x1, y0, z0,   x1, y0, z1,   x0, y0, z1,
+			x1, y1, z0,   x0, y1, z0,   x0, y1, z1,   x1, y1, z1,
+			x0, y0, z1,   x1, y0, z1,   x1, y1, z1,   x0, y1, z1,
+			x0, y1, z0,   x1, y1, z0,   x1, y0, z0,   x0, y0, z0,
+			x0, y1, z0,   x0, y0, z0,   x0, y0, z1,   x0, y1, z1,
+			x1, y0, z0,   x1, y1, z0,   x1, y1, z1,   x1, y0, z1
+		];
+
+		const normals = [
+			0, -1, 0,   0, -1, 0,   0, -1, 0,   0, -1, 0,
+			0,  1, 0,   0,  1, 0,   0,  1, 0,   0,  1, 0,
+			0,  0, 1,   0,  0, 1,   0,  0, 1,   0,  0, 1,
+			0,  0, -1,  0,  0, -1,  0,  0, -1,  0,  0, -1,
+			-1, 0, 0,  -1, 0, 0,   -1, 0, 0,   -1, 0, 0,
+			 1, 0, 0,   1, 0, 0,    1, 0, 0,    1, 0, 0
+		];
+
+		const indices = [
+			 0,  1,  2,   0,  2,  3,
+			 4,  5,  6,   4,  6,  7,
+			 8,  9, 10,   8, 10, 11,
+			12, 13, 14,  12, 14, 15, 
+			16, 17, 18,  16, 18, 19,
+			20, 21, 22,  20, 22, 23
+		];
+
+		this.vBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+		this.vBuffer.itemSize = 3;
+
+		this.nBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.nBuffer);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+		this.nBuffer.itemSize = 3;
+
+		this.iBuffer = gl.createBuffer();
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+		this.iBuffer.numItems = indices.length;
+
+		loadShaders(this);
+	}
+
+	setShadersParams() {
+		gl.useProgram(this.shader);
+
+		this.shader.vAttrib = gl.getAttribLocation(this.shader, "aVertexPosition");
+		gl.enableVertexAttribArray(this.shader.vAttrib);
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vBuffer);
+		gl.vertexAttribPointer(this.shader.vAttrib, this.vBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+		this.shader.nAttrib = gl.getAttribLocation(this.shader, "aVertexNormal");
+		gl.enableVertexAttribArray(this.shader.nAttrib);
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.nBuffer);
+		gl.vertexAttribPointer(this.shader.nAttrib, this.nBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+		this.shader.pMatrixUniform = gl.getUniformLocation(this.shader, "uPMatrix");
+		this.shader.mvMatrixUniform = gl.getUniformLocation(this.shader, "uMVMatrix");
+		this.shader.uNormalMatrix = gl.getUniformLocation(this.shader, "uNormalMatrix");
+		this.shader.uLightPos = gl.getUniformLocation(this.shader, "uLightPos");
+		this.shader.uColor = gl.getUniformLocation(this.shader, "uColor");
+
+		mat4.identity(mvMatrix);
+		mat4.translate(mvMatrix, distCENTER);
+		mat4.multiply(mvMatrix, rotMatrix);
+
+		gl.uniformMatrix4fv(this.shader.pMatrixUniform, false, pMatrix);
+		gl.uniformMatrix4fv(this.shader.mvMatrixUniform, false, mvMatrix);
+
+		var normalMatrix = mat3.create();
+		mat4.toInverseMat3(mvMatrix, normalMatrix);
+		mat3.transpose(normalMatrix);
+		gl.uniformMatrix3fv(this.shader.uNormalMatrix, false, normalMatrix);
+
+		gl.uniform3fv(this.shader.uLightPos, lightPos);
+		gl.uniform4fv(this.shader.uColor, this.color);
+	}
+
+	draw() {
+		if (this.shader && this.loaded == 4 && this.iBuffer) {
+			this.setShadersParams();
+			gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iBuffer);
+			gl.drawElements(gl.TRIANGLES, this.iBuffer.numItems, gl.UNSIGNED_SHORT, 0);
+		}
+	}
+}
+
 
 class wave {
 	constructor(){
@@ -546,6 +659,11 @@ class wave {
 		this.debug = 0;
 		this.initAll();
 		this.profileMapTex = this.createProfileMapTexture(256, 128);
+		this.enableReflection = true;
+		this.reflectionStrength = 0.9;
+		this.clipToBar = true;
+		this.barA = [-5.0, -.3];
+		this.barB = [.0, -.3];
 	}
 	createProfileMapTexture(width = 256, height = 128) {
 		const data = new Float32Array(width * height * 2);
@@ -766,6 +884,18 @@ class wave {
 		gl.activeTexture(gl.TEXTURE2);
 		gl.bindTexture(gl.TEXTURE_2D, this.profileMapTex);
 		gl.uniform1i(this.shader.uProfileMap, 2);
+
+		this.shader.uEnableReflection = gl.getUniformLocation(this.shader, "uEnableReflection");
+		this.shader.uReflectionStrength = gl.getUniformLocation(this.shader, "uReflectionStrength");
+		this.shader.uClipToBar = gl.getUniformLocation(this.shader, "uClipToBar");
+		this.shader.uBarA = gl.getUniformLocation(this.shader, "uBarA");
+		this.shader.uBarB = gl.getUniformLocation(this.shader, "uBarB");
+
+		gl.uniform1i(this.shader.uEnableReflection, this.enableReflection ? 1 : 0);
+		gl.uniform1f(this.shader.uReflectionStrength, this.reflectionStrength);
+		gl.uniform1i(this.shader.uClipToBar, this.clipToBar ? 1 : 0);
+		gl.uniform2fv(this.shader.uBarA, this.barA);
+		gl.uniform2fv(this.shader.uBarB, this.barB);
 	}
 
 	draw() {
@@ -1193,6 +1323,7 @@ function webGLStart() {
 	PLANE = new plane();
 	LAND = new land();
 	RIVER = new river();
+	OBSTACLE = new obstacle(-5.0, 0.0, -0.3, 0.3, -0.5, 1.0);
 
 	OBJ1 = new objmesh('obj/bunny.obj');
 	//OBJ2 = new objmesh('porsche.obj');
@@ -1211,6 +1342,7 @@ function drawScene() {
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
 	if(isWaveDisplay) WAVE.draw();
+	if (isWaveDisplay && isObstacleDisplay && OBSTACLE) OBSTACLE.draw();
 	if(isCloudDisplay) CLOUD.draw();
 
 }
@@ -1246,6 +1378,14 @@ document.addEventListener("DOMContentLoaded", () => {
             isWireframe = e.target.checked;
         });
     }
+
+	var toggleObstacle = document.getElementById("obstacleDisplay");
+	if (toggleObstacle) {
+		isObstacleDisplay = toggleObstacle.checked;
+		toggleObstacle.addEventListener("change", (e) => {
+			isObstacleDisplay = e.target.checked;
+		});
+	}
 
 	var toggleText = document.getElementById("textureActivation");
     if (toggleText) {
