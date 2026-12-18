@@ -38,17 +38,26 @@ Avec cet ensemble d'étapes, nous avons le nécessaire pour calculer la hauteur 
 Pour calculer la normale en chaque pixel, il est nécessaire de savoir la hauteur du sommet précédemment calculé. Puis, avec la hauteur du sommet, l'utiliser comme paramètre afin de faire la Jacobienne inverse.
 
 ### Options de visualisation et débogage
-Conformément au cahier des charges, un sélecteur de mode d'affichage (contrôlé via l'interface / le clavier `[préciser la touche ou le bouton, ex. touche M / case à cocher]`) permet d'inspecter les étapes intermédiaires du pipeline :
 
-| Mode | Description | Encodage visuel |
-| :--- | :--- | :--- |
-| Rendu complet| Surface océanique finale avec vagues animées, réflexion et réfraction Fresnel. | Couleur RGB finale |
-| Carte de normales (Normal Map) | Visualisation directe des normales de surface calculées. | $\text{RGB} = \mathbf{N} \times 0.5 + 0.5$ (ramène $[-1, 1]$ vers $[0, 1]$) |
-| Carte de déplacement (Displacement Map) | Visualisation de l'amplitude du déplacement géométrique $\Delta \mathbf{P}$ par rapport au plan au repos. | Intensité / composantes $( \Delta x, \Delta y, \Delta z )$ normalisées |
+Comme demandé, nous avons apporté les différents modes d'option d'affichage pour nos vagues :
+| Mode | Description | 
+| :--- | :--- | 
+| Rendu complet| Surface océanique finale avec vagues animées, réflexion et réfraction Fresnel. |
+| Carte de normales (Normal Map) | Visualisation directe des normales de surface calculées. | 
+| Carte de déplacement (Displacement Map) | Visualisation de l'amplitude du déplacement |
 
-## Travaux non effectués 
+### Réflexion
 
-- Réflexion
-- Diffraction
+Pour simuler le rebond des vagues sur un obstacle, nous avons placé une demi-barre sur le plan d'eau et transmis ses extrémités aux shaders ("uBarA" et "uBarB"). Lorsqu'une onde arrive sur la face avant du mur :
 
-Les concepts n'étaient pas clairement expliqués et le manque de temps ne nous a pas permis de finaliser ces deux dernières étapes.
+- Une seconde onde est ajoutée avec la direction réfléchie, en décalant la graine pour ne pas réutiliser les mêmes tuiles que l'onde incidente.
+- Un masque progressif limite la réflexion devant la barre et jusqu'à son extrémité libre .
+
+Un slider dans l'interface permet de régler la force de réflexion, et masquer l'obstacle désactive automatiquement l'effet pour laisser les vagues avancer librement.
+
+### Diffraction
+
+Afin de contourner l'obstacle, nous faisons varier localement deux champs :
+
+- L'orientation est courbée autour du bout de la barre. Elle est calculé sur le centre de chaque tuile pour ne pas déformer, avec une vérification afin d'éviter que des tuiles ne débordent devant la barre.
+- Le profil est atténué progressivement (selon l'angle et la distance au bout du mur) hors de la somme des tuiles, ce qui réduit petit à petit l'eau.
