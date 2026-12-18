@@ -548,47 +548,37 @@ class wave {
 		this.profileMapTex = this.createProfileMapTexture(256, 128);
 	}
 	createProfileMapTexture(width = 256, height = 128) {
-		const data = new Float32Array(width * height);
-		const samples = 1024;
+		const data = new Float32Array(width * height * 2);
 
 		for (let j = 0; j < height; j++) {
 			const delta = j / (height - 1);
 
-			const xs = new Float32Array(samples + 1);
-			const zs = new Float32Array(samples + 1);
-			for (let k = 0; k <= samples; k++) {
-				const theta = (k / samples) * 2.0 * Math.PI;
-				xs[k] = theta - delta * Math.sin(theta);
-				zs[k] = delta * Math.cos(theta);
-			}
-
-			let k = 0;
 			for (let i = 0; i < width; i++) {
 				const phi = (i / width) * 2.0 * Math.PI;
-				while (k < samples - 1 && xs[k + 1] < phi) {
-					k++;
-				}
-				const span = xs[k + 1] - xs[k];
-				const t = span > 1e-6 ? (phi - xs[k]) / span : 0.0;
-				data[j * width + i] = zs[k] * (1.0 - t) + zs[k + 1] * t;
+				const idx = (j * width + i) * 2;
+
+				// Canal R : déplacement horizontal (Δx de la trochoïde)
+				data[idx] = -delta * Math.sin(phi);
+				// Canal G : déplacement vertical (Δz / hauteur)
+				data[idx + 1] = delta * Math.cos(phi);
 			}
 		}
 
 		const tex = gl.createTexture();
 		gl.bindTexture(gl.TEXTURE_2D, tex);
 		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+		gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 		gl.texImage2D(
 			gl.TEXTURE_2D,
 			0,
-			gl.R16F,
+			gl.RG16F,
 			width,
 			height,
 			0,
-			gl.RED,
+			gl.RG,
 			gl.FLOAT,
 			data
 		);
-
 
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -598,7 +588,6 @@ class wave {
 		gl.bindTexture(gl.TEXTURE_2D, null);
 		return tex;
 	}
-
 	loadTexture(src)
 	{
 		var texImage = new Image();
@@ -1218,11 +1207,9 @@ function webGLStart() {
 // =====================================================
 function drawScene() {
 	gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-	//PLANE.draw();
 	if(isLandDisplay) LAND.draw();
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
-	console.log("isWaveDisplay :", isWaveDisplay);
 	if(isWaveDisplay) WAVE.draw();
 	if(isCloudDisplay) CLOUD.draw();
 
@@ -1277,7 +1264,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 	document.getElementById("terrainSelect").addEventListener("change", (e) => {
-		if(!LAND) returnl;
+		if(!LAND) return;
 		var newImg = new Image();
 		newImg.src = e.target.value;
 		newImg.onload = () => {

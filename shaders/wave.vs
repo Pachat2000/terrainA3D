@@ -2,7 +2,7 @@
 precision highp float;
 precision highp int;
 const float PI = 3.14159265359;
-#define MAX_WAVES 5
+#define MAX_WAVES 8
 
 // Matrices
 uniform mat4 uMVMatrix;
@@ -57,7 +57,8 @@ mat3 getT(vec2 u, float frequency, float orientation, float velocity){
         vec3(-velocity * uT, 0.0, 1.0)
     );
 
-    mat3 T = TFrequency*TOrientation*TVelocity;
+    // vitesse constante meme selon l'angle 
+    mat3 T = TFrequency * TVelocity * TOrientation;
 
     return T;
 }
@@ -107,7 +108,7 @@ void hexGrid(vec2 uv, float gridScale, out vec2 u1, out vec2 u2, out vec2 u3, ou
 }
 
 
-vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lambda) {
+vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lambda, float seed) {
     float gridScale = uNtiles / (2.0 * lambda);
 
     vec2 u1, u2, u3;
@@ -126,7 +127,7 @@ vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lamb
         vec2 ui = centres[i];
         float wi = (i == 0) ? w.x : ((i == 1) ? w.y : w.z);
 
-        vec2 hi = hash22(floor(ui * gridScale + 0.5));
+        vec2 hi = hash22(floor(ui * gridScale + 0.5)+ vec2(seed * 13.7, seed * 29.3));
         mat3 T = getT(ui, frequency, orientation, velocity);
         vec2 uv = (T * vec3(u - ui, 1.0)).xy + hi;
         vec2 sampleE = textureLod(uExemplar, uv, 0.0).rg * 2.0 - 1.0;
@@ -134,17 +135,6 @@ vec2 getG(vec2 u, float frequency, float orientation, float velocity, float lamb
     }
 
     return uDeltaProfil * G;
-}
-
-float getH(float phi, float delta) {
-
-    float u = phi / (2.0 * PI);
-    float v = clamp(delta, 0.0, 1.0);
-    return textureLod(uProfileMap, vec2(u, v), 0.0).r;
-}
-
-float getHeight(float H, float frequency){
-    return H / (2.0 * PI * frequency);
 }
 
 float getDelta(vec2 G){
@@ -155,34 +145,46 @@ float getPhi(vec2 G){
     return atan(G.y, G.x);
 }
 
-
-float getO(vec2 u, float t, float frequency, float orientation, float velocity, float lambda){
-    vec2 G = getG(u, frequency, orientation, velocity, lambda);
-    float H = getHeight(getH(getPhi(G), getDelta(G)), frequency);
-    return H;
+vec2 getH(float phi, float delta) {
+    float u = phi / (2.0 * PI);
+    float v = clamp(delta, 0.0, 1.0);
+    return textureLod(uProfileMap, vec2(u, v), 0.0).rg;
 }
 
-float waveCalculate(vec2 u, float t){
-    float add = 0.0;
-    // rajout de poids afin que les vague ne se marche pas entre eux
-    //float weights[3] = float[3](1.0, 0.45, 0.20);
-    for(int i = 0; i < MAX_WAVES; i++){
+vec3 getDisplacement(vec2 profile, float frequency, float orientation) {
+    float scale = 1.0 / (2.0 * PI * frequency);
+    vec2 dir = vec2(cos(orientation), sin(orientation));
+    return vec3(dir * profile.x, profile.y) * scale;
+}
+
+vec3 getO(vec2 u, float t, float frequency, float orientation, float velocity, float lambda, float seed) {
+    vec2 G = getG(u, frequency, orientation, velocity, lambda, seed);
+    vec2 profile = getH(getPhi(G), getDelta(G));
+    return getDisplacement(profile, frequency, orientation);
+}
+
+vec3 waveCalculate(vec2 u, float t) {
+    vec3 disp = vec3(0.0);
+    for (int i = 0; i < MAX_WAVES; i++) {
         if (i >= uNumWaves) break;
         float lambda = uLambda[i];
-        float orientation = uOrientation[i];
-        float frequency = 1.0/lambda;
-        float velocity = sqrt((lambda*9.81)/(2.0*PI));
-        add += getO(u, t, frequency, orientation, velocity, lambda);
+        float orientation = radians(uOrientation[i]);
+        float frequency = 1.0 / lambda;
+        float velocity = sqrt((lambda * 9.81) / (2.0 * PI));
+        disp += getO(u, t, frequency, orientation, velocity, lambda, float(i));
     }
-    return add;
+    return disp;
 }
+
+
+
 
 void main(void) {
     //vec3 normal = uNormalMatrix * aNormals;
 
     vec3 tmp = aVertexPosition;
     vWorldPos = aVertexPosition.xy;
-    tmp.z += waveCalculate(aVertexPosition.xy,uT);
+    tmp += waveCalculate(aVertexPosition.xy, uT);
     vPosition = tmp;
     vec4 pos=uMVMatrix*vec4(tmp, 1.0);
     //normals = normal;
