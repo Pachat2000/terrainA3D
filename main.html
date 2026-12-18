@@ -140,6 +140,7 @@
                   <label class="form-check-label" for="waveDisplay">Afficher</label>
                 </div>
               </div>
+              
 
               <div class="mb-2">
                 <label class="form-label text-secondary fw-semibold small text-uppercase mb-1">Affichage</label>
@@ -147,6 +148,13 @@
                   <input class="form-check-input" type="checkbox" role="switch" id="obstacleDisplay">
                   <label class="form-check-label" for="obstacleDisplay">Afficher</label>
                 </div>
+              </div>
+              <div class="mb-2">
+                <label for="reflectionStrengthSlider" class="form-label text-secondary fw-semibold small text-uppercase d-flex justify-content-between mb-1">
+                  <span>Force réflexion</span>
+                  <span id="reflectionStrengthValue" class="text-light">0.90</span>
+                </label>
+                <input type="range" class="form-range" id="reflectionStrengthSlider" min="0" max="1" step="0.05" value="0.9">
               </div>
 
               <div class="row g-2 mb-2">

@@ -651,7 +651,7 @@ class wave {
 		this.shaderName='wave';
 		this.loaded=-1;
 		this.lambda = [3.0];
-		this.orientation = 	[0.0];
+		this.orientation = 	[90.0];
 		this.delta_profil = 0.34;
 		this.ntiles = 1;
 		this.start_time = performance.now();
@@ -660,6 +660,7 @@ class wave {
 		this.initAll();
 		this.profileMapTex = this.createProfileMapTexture(256, 128);
 		this.enableReflection = true;
+		this.enableDiffraction = true;
 		this.reflectionStrength = 0.9;
 		this.clipToBar = true;
 		this.barA = [-5.0, -.3];
@@ -891,11 +892,16 @@ class wave {
 		this.shader.uBarA = gl.getUniformLocation(this.shader, "uBarA");
 		this.shader.uBarB = gl.getUniformLocation(this.shader, "uBarB");
 
-		gl.uniform1i(this.shader.uEnableReflection, this.enableReflection ? 1 : 0);
+		const obstacleActive = isObstacleDisplay && OBSTACLE !== null;
+
+		gl.uniform1i(this.shader.uEnableReflection, (this.enableReflection && obstacleActive) ? 1 : 0);
 		gl.uniform1f(this.shader.uReflectionStrength, this.reflectionStrength);
 		gl.uniform1i(this.shader.uClipToBar, this.clipToBar ? 1 : 0);
 		gl.uniform2fv(this.shader.uBarA, this.barA);
 		gl.uniform2fv(this.shader.uBarB, this.barB);
+
+		this.shader.uEnableDiffraction = gl.getUniformLocation(this.shader, "uEnableDiffraction");
+		gl.uniform1i(this.shader.uEnableDiffraction, (this.enableDiffraction && obstacleActive) ? 1 :0);
 	}
 
 	draw() {
@@ -1342,7 +1348,7 @@ function drawScene() {
 	if(isObjDisplay) OBJ1.draw();
 	if(isWaterDisplay) RIVER.draw();
 	if(isWaveDisplay) WAVE.draw();
-	if (isWaveDisplay && isObstacleDisplay && OBSTACLE) OBSTACLE.draw();
+	if(isWaveDisplay && isObstacleDisplay && OBSTACLE) OBSTACLE.draw();
 	if(isCloudDisplay) CLOUD.draw();
 
 }
@@ -1384,6 +1390,24 @@ document.addEventListener("DOMContentLoaded", () => {
 		isObstacleDisplay = toggleObstacle.checked;
 		toggleObstacle.addEventListener("change", (e) => {
 			isObstacleDisplay = e.target.checked;
+			
+		});
+	}
+
+	const reflectionSlider = document.getElementById("reflectionStrengthSlider");
+	const reflectionValue = document.getElementById("reflectionStrengthValue");
+
+	if (reflectionSlider) {
+		if (reflectionValue) {
+			reflectionValue.textContent = parseFloat(reflectionSlider.value).toFixed(2);
+		}
+		reflectionSlider.addEventListener("input", (e) => {
+			const val = parseFloat(e.target.value);
+			if (reflectionValue) {
+				reflectionValue.textContent = val.toFixed(2);
+			}
+			if (!WAVE) return;
+			WAVE.reflectionStrength = val;
 		});
 	}
 
